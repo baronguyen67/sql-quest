@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Quest — Aggregate · CTE · Window Function</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#10131C;
+    --panel:#1B2032;
+    --panel-2:#242A40;
+    --panel-3:#2E3552;
+    --line: #363E5C;
+    --text:#EEF0F7;
+    --muted:#8B92AC;
+    --cyan:#4FD8CE;
+    --cyan-dim:#2A5B58;
+    --gold:#FFC24B;
+    --gold-dim:#5A4A24;
+    --coral:#FF6B6B;
+    --coral-dim:#5A2E2E;
+    --violet:#9B8CFF;
+    --radius: 18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(79,216,206,.10), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(155,140,255,.10), transparent 55%),
+      var(--ink);
+    color:var(--text);
+    font-family:'Inter', system-ui, sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding: 22px 14px 60px;
+  }
+  .app{ width:100%; max-width:720px; }
+
+  /* ---------- HEADER / HUD ---------- */
+  .hud{
+    display:flex; align-items:center; gap:14px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    padding:14px 16px;
+    margin-bottom:16px;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; flex:1; min-width:0; }
+  .brand .mark{
+    width:38px;height:38px;border-radius:10px;
+    background:linear-gradient(135deg, var(--cyan), var(--violet));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono',monospace; font-weight:700; color:#0B0D14; font-size:15px;
+    flex:none;
+  }
+  .brand-text{min-width:0;}
+  .brand-text .t1{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; line-height:1.1; }
+  .brand-text .t2{ font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hud-stats{ display:flex; align-items:center; gap:14px; flex:none; }
+  .stat{ display:flex; align-items:center; gap:5px; font-family:'JetBrains Mono',monospace; font-weight:700; font-size:14px; }
+  .hearts{ display:flex; gap:3px; font-size:15px; }
+  .heart{ transition: transform .25s; }
+  .heart.lost{ filter:grayscale(1) opacity(.25); transform:scale(.85); }
+  .streak-flame{ color:var(--gold); font-size:14px; opacity:0; transition:opacity .2s; }
+  .streak-flame.on{ opacity:1; }
+
+  /* ---------- PROGRESS ---------- */
+  .progress-wrap{ margin-bottom:20px; }
+  .chapter-row{ display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:6px; font-family:'JetBrains Mono',monospace; }
+  .chapter-row span.active{ color:var(--cyan); }
+  .track{ display:flex; gap:5px; }
+  .seg{ flex:1; height:8px; border-radius:5px; background:var(--panel-2); overflow:hidden; position:relative; }
+  .seg .fill{ position:absolute; inset:0; width:0%; background:linear-gradient(90deg, var(--cyan), var(--violet)); transition:width .35s ease; }
+
+  /* ---------- CARD ---------- */
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    padding:22px 20px 20px;
+    animation: cardIn .35s ease;
+  }
+  @keyframes cardIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+  .card.shake{ animation: shakeX .4s; }
+  @keyframes shakeX{
+    10%,90%{transform:translateX(-2px);}
+    20%,80%{transform:translateX(4px);}
+    30%,50%,70%{transform:translateX(-8px);}
+    40%,60%{transform:translateX(8px);}
+  }
+
+  .badge{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700;
+    color:var(--cyan); background:rgba(79,216,206,.10);
+    border:1px solid rgba(79,216,206,.30);
+    padding:4px 10px; border-radius:20px; margin-bottom:14px;
+  }
+  .badge.oe{ color:var(--violet); background:rgba(155,140,255,.10); border-color:rgba(155,140,255,.3); }
+
+  pre.code{
+    background:#0C0E16;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 16px;
+    overflow-x:auto;
+    margin:0 0 16px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    line-height:1.65;
+    color:#D3D9F0;
+  }
+  pre.code .kw{ color:#4FD8CE; }
+  pre.code .fn{ color:#FFC24B; }
+  pre.code .cm{ color:#6B7290; font-style:italic; }
+  pre.code .str{ color:#9BE28A; }
+
+  .prompt{ font-size:16.5px; line-height:1.5; font-weight:500; margin-bottom:18px; }
+
+  .options{ display:flex; flex-direction:column; gap:10px; }
+  .opt{
+    text-align:left;
+    background:var(--panel-2);
+    border:1.5px solid var(--line);
+    color:var(--text);
+    border-radius:13px;
+    padding:13px 15px;
+    font-size:14.5px;
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    display:flex; align-items:flex-start; gap:10px;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .opt:hover:not(:disabled){ border-color:var(--cyan); background:var(--panel-3); }
+  .opt:active:not(:disabled){ transform:scale(.99); }
+  .opt .k{
+    flex:none; width:22px; height:22px; border-radius:7px;
+    background:var(--panel-3); display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; color:var(--muted);
+  }
+  .opt:disabled{ cursor:default; }
+  .opt.correct{ border-color:var(--cyan); background:rgba(79,216,206,.12); }
+  .opt.correct .k{ background:var(--cyan); color:#0B0D14; }
+  .opt.wrong{ border-color:var(--coral); background:rgba(255,107,107,.12); }
+  .opt.wrong .k{ background:var(--coral); color:#0B0D14; }
+  .opt.dim{ opacity:.45; }
+
+  .explain{
+    margin-top:16px; padding:14px 15px; border-radius:13px;
+    background:var(--panel-2); border:1px solid var(--line);
+    font-size:13.5px; line-height:1.6; color:var(--muted);
+    display:none;
+  }
+  .explain.show{ display:block; animation:cardIn .3s ease; }
+  .explain b{ color:var(--text); }
+  .explain .verdict{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; margin-bottom:6px; display:block; }
+  .verdict.ok{ color:var(--cyan); }
+  .verdict.no{ color:var(--coral); }
+
+  .footer-btn{
+    margin-top:18px; width:100%; padding:14px;
+    border-radius:13px; border:none; cursor:pointer;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px;
+    background:var(--cyan); color:#0B0D14;
+    display:none;
+    transition: filter .15s;
+  }
+  .footer-btn:hover{ filter:brightness(1.08); }
+  .footer-btn.show{ display:block; }
+
+  /* ---------- OPEN ENDED ---------- */
+  textarea.oe-input{
+    width:100%; min-height:100px; resize:vertical;
+    background:#0C0E16; border:1.5px solid var(--line); border-radius:13px;
+    color:var(--text); font-family:'Inter',sans-serif; font-size:14px; padding:13px 15px;
+    line-height:1.5;
+  }
+  textarea.oe-input:focus{ outline:none; border-color:var(--cyan); }
+  .match-bar{ height:10px; border-radius:6px; background:var(--panel-2); overflow:hidden; margin:10px 0 4px; }
+  .match-fill{ height:100%; width:0%; background:linear-gradient(90deg,var(--coral),var(--gold),var(--cyan)); transition:width .6s ease; }
+  .match-pct{ font-family:'JetBrains Mono',monospace; font-weight:700; font-size:13px; }
+
+
+  /* ---------- SQL LAB ---------- */
+  .lab-schema{
+    background:#0C0E16; border:1px solid var(--line); border-radius:12px;
+    padding:12px 14px; margin:0 0 14px; font-family:'JetBrains Mono',monospace;
+    font-size:11.5px; line-height:1.6; color:#BFC6DD; overflow-x:auto;
+  }
+  textarea.sql-input{
+    width:100%; min-height:150px; resize:vertical;
+    background:#0C0E16; border:1.5px solid var(--line); border-radius:13px;
+    color:var(--text); font-family:'JetBrains Mono',monospace; font-size:13px; padding:13px 15px;
+    line-height:1.55; tab-size:2;
+  }
+  textarea.sql-input:focus{ outline:none; border-color:var(--cyan); }
+  .lab-actions{ display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .lab-btn{
+    border:none; border-radius:11px; padding:11px 14px; cursor:pointer;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px;
+    background:var(--cyan); color:#0B0D14;
+  }
+  .lab-btn.secondary{ background:var(--panel-3); color:var(--text); border:1px solid var(--line); }
+  .lab-btn:disabled{ opacity:.5; cursor:default; }
+  .run-result{ margin-top:14px; display:none; }
+  .run-result.show{ display:block; animation:cardIn .25s ease; }
+  .run-msg{ padding:11px 13px; border-radius:11px; font-size:13px; line-height:1.5; margin-bottom:10px; }
+  .run-msg.ok{ background:rgba(79,216,206,.10); border:1px solid rgba(79,216,206,.3); color:var(--cyan); }
+  .run-msg.no{ background:rgba(255,107,107,.10); border:1px solid rgba(255,107,107,.3); color:#FF9C9C; }
+  .run-msg.warn{ background:rgba(255,194,75,.10); border:1px solid rgba(255,194,75,.3); color:var(--gold); }
+  .result-table-wrap{ overflow:auto; border:1px solid var(--line); border-radius:11px; }
+  table.result-table{ width:100%; border-collapse:collapse; font-family:'JetBrains Mono',monospace; font-size:11.5px; }
+  .result-table th,.result-table td{ padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  .result-table th{ background:var(--panel-3); color:var(--cyan); position:sticky; top:0; }
+  .result-table tr:last-child td{ border-bottom:none; }
+  .solution-box{ margin-top:12px; display:none; }
+  .solution-box.show{ display:block; }
+
+  /* ---------- INTRO / CHAPTER TRANSITION ---------- */
+  .intro{ text-align:center; padding: 50px 10px; }
+  .intro .big{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:26px; margin-bottom:10px; }
+  .intro .sub{ color:var(--muted); font-size:14px; line-height:1.6; margin-bottom:26px; }
+  .start-btn{
+    padding:15px 34px; border:none; border-radius:14px; cursor:pointer;
+    background:linear-gradient(135deg, var(--cyan), var(--violet));
+    color:#0B0D14; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px;
+  }
+  .chapter-icons{ display:flex; justify-content:center; gap:18px; margin-bottom:28px; }
+  .cicon{ display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+  .cicon .dot{ width:44px; height:44px; border-radius:50%; background:var(--panel-2); border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:19px; }
+
+  /* ---------- SUMMARY ---------- */
+  .summary-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin: 18px 0 22px; }
+  .sbox{ background:var(--panel-2); border:1px solid var(--line); border-radius:13px; padding:14px 10px; text-align:center; }
+  .sbox .num{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:22px; }
+  .sbox .lbl{ font-size:10.5px; color:var(--muted); margin-top:2px; }
+  .oe-review{ background:var(--panel-2); border:1px solid var(--line); border-radius:13px; padding:14px 15px; margin-bottom:10px; }
+  .oe-review .q{ font-size:13px; font-weight:600; margin-bottom:6px; }
+  .oe-review .a{ font-size:12.5px; color:var(--muted); margin-bottom:8px; font-style:italic; }
+
+  /* ---------- CONFETTI ---------- */
+  .confetti{ position:fixed; top:0; left:0; width:0; height:0; pointer-events:none; z-index:999; }
+  .confetti span{
+    position:absolute; width:8px; height:8px; top:0; left:0;
+    animation: fall 1s ease-out forwards;
+  }
+  @keyframes fall{
+    to{ transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity:0; }
+  }
+
+  /* ---------- HEARTS MODAL ---------- */
+  .modal-bg{ position:fixed; inset:0; background:rgba(10,12,20,.7); display:none; align-items:center; justify-content:center; z-index:1000; padding:20px; }
+  .modal-bg.show{ display:flex; }
+  .modal{ background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:26px 22px; text-align:center; max-width:340px; }
+  .modal .emoji{ font-size:36px; margin-bottom:10px; }
+  .modal h3{ font-family:'Space Grotesk',sans-serif; margin:0 0 8px; }
+  .modal p{ color:var(--muted); font-size:13.5px; line-height:1.5; margin:0 0 18px; }
+
+  @media (max-width:420px){
+    .summary-grid{ grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="confetti" id="confetti"></div>
+
+<div class="app">
+
+  <div class="hud">
+    <div class="brand">
+      <div class="mark">SQL</div>
+      <div class="brand-text">
+        <div class="t1">SQL Quest</div>
+        <div class="t2" id="hudSub">Aggregate · CTE · Window Function</div>
+      </div>
+    </div>
+    <div class="hud-stats">
+      <div class="stat streak-flame" id="streakFlame">🔥<span id="streakNum">0</span></div>
+      <div class="stat">⭐<span id="xpNum">0</span></div>
+      <div class="hearts" id="hearts"></div>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap" style="display:none;">
+    <div class="chapter-row">
+      <span id="chLabel">Chương 1 — Aggregate</span>
+      <span id="qCounter">1 / 8</span>
+    </div>
+    <div class="track" id="track"></div>
+  </div>
+
+  <div id="stage"></div>
+
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="emoji">💔</div>
+    <h3>Hết tim rồi!</h3>
+    <p>Không sao cả — nghỉ 1 nhịp rồi mình nạp đầy tim, học tiếp câu này nhé. Sai là bình thường, quan trọng là hiểu vì sao sai.</p>
+    <button class="start-btn" id="modalBtn">Nạp lại tim & tiếp tục</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.js"></script>
+<script>
+/* ============================ DATA ============================ */
+const QUESTIONS = [
+/* ---------------- CHAPTER 1: AGGREGATE (8) ---------------- */
+{ch:1, code:`SELECT <span class="fn">COUNT</span>(*) AS SoDonHang
+FROM Orders
+<span class="kw">WHERE</span> OrderDate >= <span class="str">'2026-08-01'</span>;`,
+  q:"Câu lệnh trên trả về kết quả gì?",
+  opts:["Số lượng đơn hàng được tạo từ ngày 1/8/2026 trở đi","Tổng doanh thu của các đơn hàng từ 1/8/2026","Danh sách chi tiết các đơn hàng từ 1/8/2026","Ngày đặt hàng gần nhất"],
+  correct:0,
+  ex:"COUNT(*) đếm SỐ DÒNG thỏa điều kiện WHERE — ở đây là đếm số đơn hàng, không phải cộng tiền. Muốn ra doanh thu phải dùng SUM(Revenue)."},
+
+{ch:1, code:`SELECT <span class="fn">AVG</span>(Revenue) AS DoanhThuTB
+FROM Orders
+<span class="kw">WHERE</span> Region = <span class="str">'Taiwan'</span>;`,
+  q:"Sếp muốn biết \u201Ctrung bình mỗi đơn hàng ở Đài Loan mang về bao nhiêu tiền\u201D. Hàm nào đang được dùng đúng mục đích?",
+  opts:["SUM — cộng tất cả lại","AVG — tính trung bình cộng","COUNT — đếm số dòng","MAX — tìm giá trị lớn nhất"],
+  correct:1,
+  ex:"AVG() = tổng chia cho số lượng, đúng nghĩa \u2018trung bình\u2019. Nếu dùng SUM, bạn chỉ ra được tổng cộng — không trả lời được câu hỏi \u2018trung bình\u2019 của sếp."},
+
+{ch:1, code:`SELECT ProductCategory, <span class="fn">SUM</span>(Quantity) AS TongSL
+FROM OrderDetails
+<span class="kw">GROUP BY</span> ProductCategory;`,
+  q:"Nếu bảng có 3 danh mục sản phẩm (Điện tử, Thời trang, Gia dụng), kết quả trả về sẽ có bao nhiêu dòng?",
+  opts:["Bằng số dòng gốc trong bảng OrderDetails","1 dòng duy nhất (tổng tất cả)","3 dòng — mỗi danh mục 1 dòng","0 dòng vì thiếu WHERE"],
+  correct:2,
+  ex:"GROUP BY giống như chia táo vào từng rổ theo màu. Có 3 danh mục = 3 rổ = 3 dòng kết quả, mỗi dòng là tổng số lượng bán của riêng danh mục đó."},
+
+{ch:1, code:`SELECT CustomerID, <span class="fn">SUM</span>(Revenue) AS TongChiTieu
+FROM Orders
+<span class="kw">GROUP BY</span> CustomerID
+<span class="kw">HAVING</span> <span class="fn">SUM</span>(Revenue) > 50000;`,
+  q:"Tại sao câu lệnh này dùng HAVING thay vì WHERE để lọc điều kiện \u201Ctổng chi tiêu > 50000\u201D?",
+  opts:["HAVING và WHERE hoàn toàn giống nhau, dùng cái nào cũng được","WHERE lọc dòng gốc TRƯỚC khi gộp nhóm, còn HAVING lọc SAU khi đã tính SUM","HAVING chỉ dùng được với SELECT *","WHERE không tồn tại trong SQL Server"],
+  correct:1,
+  ex:"WHERE chạy trước khi gộp nhóm nên chưa \u2018biết\u2019 SUM(Revenue) là bao nhiêu. HAVING chạy SAU GROUP BY, lúc đó SUM đã tính xong nên mới lọc được theo nó."},
+
+{ch:1, code:`SELECT CustomerID, <span class="fn">SUM</span>(Revenue)
+FROM Orders;
+<span class="cm">-- không có GROUP BY</span>`,
+  q:"Câu lệnh này có vấn đề gì khi chạy trên SQL Server?",
+  opts:["Chạy bình thường, không lỗi gì","Trả về NULL cho tất cả các dòng","Tự động nhóm theo CustomerID","Lỗi vì CustomerID không nằm trong hàm tổng hợp và không có GROUP BY"],
+  correct:3,
+  ex:"SQL không biết phải hiện CustomerID nào (rổ táo có nhiều màu nhưng bạn không nói chia theo màu). Nguyên tắc: mọi cột không nằm trong hàm tổng hợp phải xuất hiện trong GROUP BY."},
+
+{ch:1, code:`SELECT <span class="fn">COUNT</span>(*) AS A, <span class="fn">COUNT</span>(DiscountCode) AS B
+FROM Orders;`,
+  q:"Nếu cột DiscountCode có nhiều giá trị NULL (đơn không dùng mã giảm giá), A và B sẽ như thế nào?",
+  opts:["A luôn bằng B","A đếm tất cả các dòng, B chỉ đếm dòng DiscountCode khác NULL, nên B ≤ A","A luôn nhỏ hơn B","Cả A và B đều bỏ qua NULL"],
+  correct:1,
+  ex:"COUNT(*) đếm mọi dòng không quan tâm NULL. COUNT(tên_cột) chỉ đếm dòng mà cột đó CÓ giá trị (khác NULL). Đây là lỗi rất hay gặp khi báo cáo ra số sai."},
+
+{ch:1, code:`SELECT ProductID, <span class="fn">MIN</span>(Price) AS GiaThapNhat, <span class="fn">MAX</span>(Price) AS GiaCaoNhat
+FROM PriceHistory
+<span class="kw">GROUP BY</span> ProductID;`,
+  q:"Bộ phận nào trong công ty thường cần loại báo cáo này nhất?",
+  opts:["Bộ phận Nhân sự","Bộ phận Định giá / Marketing — theo dõi biến động giá sản phẩm theo thời gian","Bộ phận Kế toán công nợ","Bộ phận IT bảo trì server"],
+  correct:1,
+  ex:"MIN/MAX theo từng sản phẩm cho biết biên độ giá đã từng bán — cực hữu ích để bộ phận định giá quyết định có nên điều chỉnh giá hay chạy khuyến mãi."},
+
+{ch:1, code:`SELECT <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> CustomerID) AS SoKhachDL
+FROM Orders
+<span class="kw">WHERE</span> OrderDate >= <span class="str">'2026-01-01'</span>;`,
+  q:"Vì sao phải dùng DISTINCT ở đây thay vì COUNT(CustomerID) thông thường?",
+  opts:["DISTINCT giúp câu lệnh chạy nhanh hơn","Một khách hàng có thể đặt nhiều đơn — DISTINCT giúp đếm số KHÁCH thực tế, không đếm trùng theo số đơn","COUNT(CustomerID) sẽ báo lỗi nếu thiếu DISTINCT","Không có sự khác biệt gì"],
+  correct:1,
+  ex:"Không có DISTINCT, 1 khách đặt 5 đơn sẽ bị đếm 5 lần → sai số lượng khách hàng thực tế. DISTINCT loại bỏ trùng lặp trước khi đếm."},
+
+/* ---------------- CHAPTER 2: CTE (8) ---------------- */
+{ch:2, code:`<span class="kw">WITH</span> DoanhThuTheoThang <span class="kw">AS</span> (
+    SELECT <span class="fn">MONTH</span>(OrderDate) AS Thang, <span class="fn">SUM</span>(Revenue) AS Tong
+    FROM Orders
+    <span class="kw">GROUP BY</span> <span class="fn">MONTH</span>(OrderDate)
+)
+SELECT * FROM DoanhThuTheoThang <span class="kw">WHERE</span> Tong > 100000;`,
+  q:"\u201CDoanhThuTheoThang\u201D trong câu lệnh trên là gì?",
+  opts:["Một bảng thật được lưu vĩnh viễn trong database","Một \u201Cbảng tạm ảo\u201D chỉ tồn tại trong lúc câu lệnh này chạy","Một hàm do người dùng tự định nghĩa","Tên của database"],
+  correct:1,
+  ex:"CTE giống như một \u2018công thức tạm\u2019 đặt tên. Nó chỉ sống trong đúng câu lệnh chứa nó, chạy xong là biến mất — không lưu vào ổ đĩa database."},
+
+{ch:2, code:null,
+  q:"Lý do chính khiến người ta thích dùng CTE thay vì viết subquery (câu lệnh con) lồng nhau nhiều tầng là gì?",
+  opts:["CTE chạy nhanh hơn subquery trong mọi trường hợp","CTE giúp code dễ đọc hơn — tách từng bước tính toán rõ ràng như đọc văn xuôi","Subquery đã bị loại bỏ khỏi SQL Server","CTE không cần viết SELECT"],
+  correct:1,
+  ex:"Lợi ích lớn nhất của CTE không phải tốc độ, mà là KHẢ NĂNG ĐỌC: mỗi bước có tên riêng, dễ debug từng bước một thay vì nhìn một khối subquery lồng nhau rối mắt."},
+
+{ch:2, code:`<span class="kw">WITH</span> BuocA <span class="kw">AS</span> (
+    SELECT CustomerID, <span class="fn">SUM</span>(Revenue) AS Tong
+    FROM Orders <span class="kw">GROUP BY</span> CustomerID
+),
+BuocB <span class="kw">AS</span> (
+    SELECT CustomerID FROM BuocA <span class="kw">WHERE</span> Tong > 20000
+)
+SELECT * FROM BuocB;`,
+  q:"Bạn có thể định nghĩa nhiều CTE trong 1 câu lệnh WITH không?",
+  opts:["Không, mỗi câu lệnh chỉ được 1 CTE","Có, chỉ cần ngăn cách các CTE bằng dấu phẩy","Có nhưng phải viết WITH riêng cho từng CTE","Chỉ được tối đa 2 CTE"],
+  correct:1,
+  ex:"Bạn có thể xâu chuỗi nhiều CTE, CTE sau được dùng lại kết quả của CTE trước — y hệt việc chia bài toán lớn thành nhiều bước nhỏ, mỗi bước 1 cái tên."},
+
+{ch:2, code:null,
+  q:"CTE đệ quy (Recursive CTE) thường được dùng để giải quyết bài toán nào?",
+  opts:["Tính tổng doanh thu đơn giản","Xử lý dữ liệu có cấu trúc phân cấp — ví dụ sơ đồ tổ chức: ai quản lý ai, cấp dưới của cấp dưới...","Sắp xếp bảng theo thứ tự bảng chữ cái","Xóa dữ liệu trùng lặp"],
+  correct:1,
+  ex:"Recursive CTE tự \u2018gọi lại chính nó\u2019 nhiều lần để đi qua từng cấp — rất hợp với dữ liệu dạng cây: sơ đồ tổ chức nhân sự, danh mục sản phẩm cha-con, v.v."},
+
+{ch:2, code:`<span class="kw">WITH</span> XepHang <span class="kw">AS</span> (
+    SELECT OrderID, Revenue,
+        <span class="fn">ROW_NUMBER</span>() <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> Revenue <span class="kw">DESC</span>) AS Hang
+    FROM Orders
+)
+SELECT * FROM XepHang <span class="kw">WHERE</span> Hang <= 5;`,
+  q:"Vì sao không thể viết trực tiếp \u201CWHERE ROW_NUMBER() OVER (...) <= 5\u201D mà không cần CTE?",
+  opts:["ROW_NUMBER() không tồn tại trong SQL Server","SQL Server tính WHERE trước khi tính Window Function, nên chưa có \u2018Hang\u2019 để lọc → phải bọc trong CTE rồi lọc ở lớp ngoài","CTE là bắt buộc cho mọi câu lệnh SELECT","WHERE không được phép dùng sau SELECT"],
+  correct:1,
+  ex:"Thứ tự xử lý thật của SQL Server: FROM → WHERE → GROUP BY → HAVING → SELECT (Window Function tính ở đây) → ORDER BY. WHERE chạy quá sớm, Window Function chưa ra kết quả — nên phải nhờ CTE làm \u2018lớp ngoài\u2019 để lọc."},
+
+{ch:2, code:null,
+  q:"Bạn chạy 1 câu lệnh có CTE xong, sau đó thử SELECT * FROM TenCTE ở một câu lệnh MỚI, riêng biệt. Điều gì xảy ra?",
+  opts:["Vẫn chạy được bình thường vì CTE được lưu lại","Báo lỗi \u2018invalid object name\u2019 vì CTE chỉ tồn tại trong phạm vi câu lệnh đã định nghĩa nó","Tự động tạo bảng thật trong database","SQL Server sẽ hỏi bạn có muốn lưu lại không"],
+  correct:1,
+  ex:"CTE không phải bảng thật — nó chỉ \u2018sống\u2019 trong đúng 1 câu lệnh chứa nó. Muốn dùng lại nhiều lần thì phải tạo VIEW hoặc bảng tạm (#temp table) thay vì CTE."},
+
+{ch:2, code:null,
+  q:"Trưởng phòng Sales muốn báo cáo gồm 3 bước: (1) lọc khách hàng còn hoạt động, (2) tính tổng chi tiêu từng khách, (3) chỉ giữ khách chi tiêu > 30 triệu. Cách nào giúp bạn code rõ ràng, dễ kiểm tra từng bước nhất?",
+  opts:["Viết 1 câu SELECT siêu dài với subquery lồng 3 tầng","Dùng CTE, đặt tên riêng cho từng bước (KhachHoatDong → TongChiTieu → KetQua) rồi nối tiếp nhau","Không thể làm được trong SQL, phải xuất ra Excel xử lý","Dùng vòng lặp FOR trong SQL Server"],
+  correct:1,
+  ex:"Đây chính là điểm mạnh nhất của CTE: chia bài toán nhiều bước thành các \u2018trạm dừng\u2019 có tên rõ ràng, bạn có thể chạy thử từng CTE riêng để kiểm tra đúng sai trước khi ghép lại."},
+
+{ch:2, code:`<span class="kw">WITH</span> ThongKe (Thang, Tong) <span class="kw">AS</span> (
+    SELECT <span class="fn">MONTH</span>(OrderDate), <span class="fn">SUM</span>(Revenue)
+    FROM Orders <span class="kw">GROUP BY</span> <span class="fn">MONTH</span>(OrderDate)
+)
+SELECT * FROM ThongKe;`,
+  q:"Phần \u201C(Thang, Tong)\u201D ngay sau tên CTE dùng để làm gì?",
+  opts:["Không có tác dụng gì, chỉ để trang trí","Đặt tên cột tường minh cho CTE, thay vì để SQL Server tự suy ra tên cột","Giới hạn số dòng trả về","Là điều kiện lọc dữ liệu"],
+  correct:1,
+  ex:"Đây là cách đặt tên cột thủ công cho CTE — hữu ích khi cột gốc không có alias rõ ràng (như MONTH(OrderDate) không tự có tên), giúp câu lệnh phía sau dễ đọc hơn."},
+
+/* ---------------- CHAPTER 3: WINDOW FUNCTION (8) ---------------- */
+{ch:3, code:null,
+  q:"Dấu hiệu nhận biết chắc chắn nhất một hàm SQL đang được dùng như Window Function là gì?",
+  opts:["Hàm đó nằm trong SELECT","Có từ khóa OVER() đi kèm ngay sau hàm","Hàm đó là SUM hoặc COUNT","Câu lệnh có GROUP BY"],
+  correct:1,
+  ex:"OVER() chính là \u2018cửa sổ\u2019 — nó báo cho SQL biết: tính toán này không gộp dòng lại, mà chỉ \u2018nhìn qua\u2019 một nhóm dòng liên quan rồi ghi kết quả vào từng dòng gốc."},
+
+{ch:3, code:`SELECT EmployeeID, Department, Salary,
+    <span class="fn">AVG</span>(Salary) <span class="kw">OVER</span> (<span class="kw">PARTITION BY</span> Department) AS LuongTB_PB
+FROM Employees;`,
+  q:"PARTITION BY Department làm gì trong câu lệnh trên?",
+  opts:["Xóa các nhân viên không có phòng ban","Chia nhân viên thành các nhóm nhỏ theo phòng ban, tính lương TB riêng từng nhóm, nhưng vẫn hiện đủ TẤT CẢ nhân viên","Sắp xếp nhân viên theo tên phòng ban","Gộp tất cả nhân viên thành 1 dòng"],
+  correct:1,
+  ex:"PARTITION BY giống \u2018mở cửa sổ riêng\u2019 cho từng phòng ban để tính trung bình — nhưng khác GROUP BY ở chỗ: KHÔNG gộp dòng, mọi nhân viên vẫn xuất hiện đầy đủ, chỉ thêm 1 cột lương TB phòng ban."},
+
+{ch:3, code:null,
+  q:"3 nhân viên cùng đạt doanh số 100 triệu, xếp hạng theo doanh số giảm dần bằng RANK(). Người xếp ngay sau 3 người đó sẽ mang số mấy?",
+  opts:["Cả 3 đều hạng 1, người kế tiếp là hạng 2","Cả 3 đều hạng 1, người kế tiếp NHẢY lên hạng 4","Cả 3 đều hạng 1, người kế tiếp cũng hạng 1","Mỗi người 1 hạng khác nhau: 1, 2, 3"],
+  correct:1,
+  ex:"RANK() cho cùng hạng khi bằng điểm, NHƯNG hạng kế tiếp bị nhảy số đúng bằng số người đã cùng hạng trước đó (3 người hạng 1 → người tiếp theo hạng 4). Nếu muốn KHÔNG nhảy số, dùng DENSE_RANK()."},
+
+{ch:3, code:null,
+  q:"Một tình huống rất phổ biến: bảng dữ liệu bị trùng lặp (1 khách hàng có nhiều bản ghi do lỗi nhập liệu). Người ta thường dùng ROW_NUMBER() kết hợp CTE để làm gì?",
+  opts:["Xóa toàn bộ bảng","Đánh số thứ tự cho mỗi nhóm bản ghi trùng, rồi chỉ giữ dòng số 1 (bản ghi đúng nhất), xóa các dòng còn lại","Cộng dồn số lượng bản ghi trùng","Đổi tên các cột trong bảng"],
+  correct:1,
+  ex:"Kỹ thuật \u2018khử trùng lặp\u2019 kinh điển: PARTITION BY theo cột định danh khách hàng, ROW_NUMBER() đánh số trong từng nhóm trùng, rồi lọc WHERE Hang = 1 để chỉ giữ 1 bản ghi mỗi khách."},
+
+{ch:3, code:`SELECT OrderDate, Revenue,
+    <span class="fn">LAG</span>(Revenue) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> OrderDate) AS DT_ThangTruoc
+FROM MonthlyRevenue;`,
+  q:"LAG(Revenue) trong câu lệnh trên lấy giá trị doanh thu ở đâu?",
+  opts:["Doanh thu của dòng hiện tại","Doanh thu của dòng PHÍA TRƯỚC (kỳ trước đó) theo thứ tự ORDER BY","Doanh thu của dòng phía SAU (kỳ kế tiếp)","Tổng doanh thu toàn bộ bảng"],
+  correct:1,
+  ex:"LAG = \u2018nhìn về phía sau lưng\u2019 lấy giá trị của dòng TRƯỚC. Ngược lại, LEAD() lấy giá trị của dòng SAU. Đây là cặp hàm kinh điển để so sánh \u2018tháng này vs tháng trước\u2019."},
+
+{ch:3, code:`SELECT OrderDate, Revenue,
+    <span class="fn">SUM</span>(Revenue) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> OrderDate) AS DT_CongDon
+FROM Orders;`,
+  q:"Cột \u201CDT_CongDon\u201D ở đây thể hiện điều gì? (không có PARTITION BY)",
+  opts:["Tổng doanh thu của riêng ngày đó","Tổng doanh thu CỘNG DỒN từ ngày đầu tiên đến ngày hiện tại (running total)","Doanh thu trung bình mỗi ngày","Doanh thu của ngày hôm sau"],
+  correct:1,
+  ex:"Khi có ORDER BY nhưng không PARTITION BY, SUM() OVER trở thành \u2018tổng cộng dồn\u2019 — mỗi dòng cộng thêm dòng hiện tại vào tổng các dòng trước đó. Rất hay dùng để vẽ biểu đồ tăng trưởng lũy kế."},
+
+{ch:3, code:`SELECT OrderID, Revenue,
+    Revenue * 100.0 / <span class="fn">SUM</span>(Revenue) <span class="kw">OVER</span> () AS PhanTramDongGop
+FROM Orders;`,
+  q:"OVER() để trống (không PARTITION BY, không ORDER BY) có nghĩa là gì?",
+  opts:["Câu lệnh bị lỗi cú pháp","Toàn bộ bảng được coi là MỘT cửa sổ duy nhất — tính tổng trên TẤT CẢ các dòng","Chỉ tính trên dòng hiện tại","Bắt buộc phải có ORDER BY đi kèm"],
+  correct:1,
+  ex:"OVER() rỗng = \u2018cửa sổ lớn nhất\u2019, bao trọn toàn bộ bảng. Đây là cách kinh điển để tính \u2018% đóng góp của 1 dòng trong tổng toàn công ty\u2019 mà vẫn giữ từng dòng chi tiết."},
+
+{ch:3, code:null,
+  q:"Bạn cần báo cáo TỪNG đơn hàng chi tiết, kèm cột \u201C% đơn hàng này chiếm trong tổng doanh thu của khách hàng đó\u201D. Bạn nên chọn cách nào?",
+  opts:["Dùng GROUP BY vì cần tính phần trăm","Dùng Window Function với PARTITION BY CustomerID, vì cần GIỮ NGUYÊN từng dòng đơn hàng chi tiết, chỉ thêm cột tính toán","Không thể làm được trong SQL","Phải tách thành 2 câu lệnh riêng rồi ghép thủ công trong Excel"],
+  correct:1,
+  ex:"Đây là bài test kinh điển phân biệt GROUP BY vs Window Function: cần GIỮ chi tiết từng dòng → chắc chắn phải dùng Window Function, GROUP BY sẽ làm mất hết các dòng chi tiết."},
+];
+
+const OPEN_ENDED = [
+  { q:"Giải thích bằng lời của bạn: Sự khác biệt cốt lõi giữa GROUP BY (Aggregate) và Window Function là gì? Cho một ví dụ thực tế khi nào bạn chọn cái này thay vì cái kia.",
+    ref:"GROUP BY gộp nhiều dòng thành 1 dòng tổng hợp mỗi nhóm, mất chi tiết dòng gốc. Window Function tính toán tổng hợp/xếp hạng nhưng vẫn giữ nguyên từng dòng chi tiết (nhờ OVER/PARTITION BY). Dùng GROUP BY khi chỉ cần báo cáo tổng hợp, ví dụ tổng doanh thu theo tháng. Dùng Window Function khi cần vừa xem chi tiết từng đơn hàng vừa so sánh với cả nhóm, ví dụ % đóng góp của mỗi đơn hàng trong doanh thu của khách hàng đó.",
+    kw:["gộp","group by","giữ","chi tiết","window","mất","partition","over","dòng"] },
+  { q:"Vì sao CTE lại cần thiết khi bạn muốn lọc (WHERE) dựa trên kết quả của một Window Function? Giải thích thứ tự SQL Server xử lý câu lệnh.",
+    ref:"SQL Server xử lý theo thứ tự: FROM → WHERE → GROUP BY → HAVING → SELECT (Window Function được tính ở bước này) → ORDER BY. WHERE được tính TRƯỚC khi Window Function được tính, nên tại thời điểm WHERE chạy, giá trị Window Function như ROW_NUMBER hay RANK chưa hề tồn tại. Vì vậy phải bọc câu lệnh có Window Function vào một CTE, rồi ở câu lệnh ngoài mới dùng WHERE để lọc lên kết quả đã có sẵn cột đó.",
+    kw:["thứ tự","xử lý","where","trước","chưa","tồn tại","cte","bọc","lọc","select","tính"] },
+  { q:"Tình huống thực tế: Bạn là Business Analyst cho công ty thương mại điện tử xuyên biên giới Việt-Đài. Sếp muốn 1 báo cáo: mỗi khách hàng, kèm thứ hạng chi tiêu (Top spender) và % đóng góp của khách đó vào tổng doanh thu công ty. Mô tả (không cần viết code chính xác) bạn sẽ dùng kỹ thuật SQL nào và tại sao.",
+    ref:"Cần dùng Window Function (RANK hoặc DENSE_RANK) để xếp hạng khách hàng theo tổng chi tiêu mà vẫn giữ chi tiết từng khách hàng. Dùng SUM() OVER() (không PARTITION BY) để tính % đóng góp trên tổng toàn công ty. Cũng cần Aggregate (SUM) để tính tổng chi tiêu từng khách trước, và có thể dùng CTE để tổ chức các bước tính toán này thành từng lớp rõ ràng, dễ đọc, dễ kiểm tra từng bước.",
+    kw:["window","rank","sum","over","cte","partition","phần trăm","đóng góp","xếp hạng","aggregate"] },
+];
+
+/* ============================ PRACTICAL SQL LAB ============================ */
+const PRACTICAL_SQL = [
+  {
+    title:"Đếm đơn hàng theo mốc thời gian",
+    q:"Viết SQL để đếm số đơn hàng có OrderDate từ 2026-08-01 trở đi.",
+    hint:"Dùng COUNT(*) + WHERE.",
+    solution:"SELECT COUNT(*) AS SoDonHang FROM Orders WHERE OrderDate >= '2026-08-01';",
+    mustInclude:["count","where"]
+  },
+  {
+    title:"Doanh thu theo khu vực",
+    q:"Tính tổng Revenue theo từng Region và chỉ giữ khu vực có tổng doanh thu > 40000.",
+    hint:"GROUP BY Region rồi lọc tổng bằng HAVING.",
+    solution:"SELECT Region, SUM(Revenue) AS TongDoanhThu FROM Orders GROUP BY Region HAVING SUM(Revenue) > 40000;",
+    mustInclude:["group by","having","sum"]
+  },
+  {
+    title:"Khách hàng chi tiêu cao",
+    q:"Tính tổng Revenue của từng CustomerID và chỉ trả về khách có tổng chi tiêu > 30000.",
+    hint:"GROUP BY CustomerID + HAVING.",
+    solution:"SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID HAVING SUM(Revenue) > 30000;",
+    mustInclude:["group by","having","sum"]
+  },
+  {
+    title:"CTE — chia bài toán thành 2 bước",
+    q:"Bắt buộc dùng CTE: bước 1 tính tổng Revenue từng CustomerID; bước 2 chỉ lấy khách có tổng > 30000.",
+    hint:"WITH TenCTE AS (...) SELECT ... FROM TenCTE WHERE ...",
+    solution:"WITH CustomerSpend AS (SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID) SELECT CustomerID, TongChiTieu FROM CustomerSpend WHERE TongChiTieu > 30000;",
+    mustInclude:["with","group by","where"]
+  },
+  {
+    title:"Top 3 đơn hàng bằng ROW_NUMBER",
+    q:"Bắt buộc dùng ROW_NUMBER() + CTE để lấy 3 đơn hàng có Revenue cao nhất. Output: OrderID, Revenue, Hang.",
+    hint:"ROW_NUMBER() OVER (ORDER BY Revenue DESC), rồi lọc Hang <= 3 ở lớp ngoài.",
+    solution:"WITH RankedOrders AS (SELECT OrderID, Revenue, ROW_NUMBER() OVER (ORDER BY Revenue DESC) AS Hang FROM Orders) SELECT OrderID, Revenue, Hang FROM RankedOrders WHERE Hang <= 3;",
+    mustInclude:["row_number","over","with"]
+  },
+  {
+    title:"Lương trung bình từng phòng ban",
+    q:"Giữ nguyên từng nhân viên và thêm cột LuongTB_PB = lương trung bình của Department bằng Window Function. Output: EmployeeID, Department, Salary, LuongTB_PB.",
+    hint:"AVG(Salary) OVER (PARTITION BY Department).",
+    solution:"SELECT EmployeeID, Department, Salary, AVG(Salary) OVER (PARTITION BY Department) AS LuongTB_PB FROM Employees;",
+    mustInclude:["avg","over","partition by"]
+  },
+  {
+    title:"Running total doanh thu",
+    q:"Từ bảng MonthlyRevenue, tính doanh thu cộng dồn theo MonthStart. Output: MonthStart, Revenue, DT_CongDon.",
+    hint:"SUM(Revenue) OVER (ORDER BY MonthStart).",
+    solution:"SELECT MonthStart, Revenue, SUM(Revenue) OVER (ORDER BY MonthStart) AS DT_CongDon FROM MonthlyRevenue;",
+    mustInclude:["sum","over","order by"]
+  },
+  {
+    title:"Aggregate + Rank + % đóng góp",
+    q:"Mỗi khách hàng: tính TongChiTieu, xếp HangChiTieu giảm dần và tính PhanTramDongGop trên tổng doanh thu công ty. Output đúng 4 cột: CustomerID, TongChiTieu, HangChiTieu, PhanTramDongGop.",
+    hint:"CTE để SUM theo khách trước; sau đó RANK() OVER(...) và TongChiTieu * 100.0 / SUM(TongChiTieu) OVER().",
+    solution:"WITH CustomerSpend AS (SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID) SELECT CustomerID, TongChiTieu, RANK() OVER (ORDER BY TongChiTieu DESC) AS HangChiTieu, TongChiTieu * 100.0 / SUM(TongChiTieu) OVER () AS PhanTramDongGop FROM CustomerSpend;",
+    mustInclude:["with","rank","over","sum"]
+  }
+];
+
+function shuffleArray(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function shuffleQuestionOptions(q){
+  const wrapped = q.opts.map((text,i)=>({text,isCorrect:i===q.correct}));
+  const shuffled = shuffleArray(wrapped);
+  return {...q, opts:shuffled.map(x=>x.text), correct:shuffled.findIndex(x=>x.isCorrect)};
+}
+
+// Random mỗi lần load trang: giữ cấu trúc 3 chương nhưng đảo câu trong từng chương,
+// đồng thời đảo A/B/C/D của từng câu để tránh học thuộc vị trí đáp án.
+const SESSION_QUESTIONS = [1,2,3].flatMap(ch =>
+  shuffleArray(QUESTIONS.filter(q=>q.ch===ch)).map(shuffleQuestionOptions)
+);
+const SESSION_OPEN_ENDED = shuffleArray(OPEN_ENDED);
+const SESSION_LAB = shuffleArray(PRACTICAL_SQL);
+
+/* ============================ STATE ============================ */
+let xp = 0, hearts = 5, streak = 0, correctCount = 0, answeredCount = 0;
+let idx = 0; // index into QUESTIONS
+let phase = "intro"; // intro | mcq | lab | oe | summary
+let oeIdx = 0;
+let oeResults = [];
+let labIdx = 0;
+let labResults = [];
+let labCorrect = 0;
+let labDb = null;
+let labReadyPromise = null;
+let awaitingRetryQ = null;
+
+const stage = document.getElementById('stage');
+const xpNum = document.getElementById('xpNum');
+const streakNum = document.getElementById('streakNum');
+const streakFlame = document.getElementById('streakFlame');
+const heartsWrap = document.getElementById('hearts');
+const progressWrap = document.getElementById('progressWrap');
+const track = document.getElementById('track');
+const chLabel = document.getElementById('chLabel');
+const qCounter = document.getElementById('qCounter');
+const modalBg = document.getElementById('modalBg');
+const modalBtn = document.getElementById('modalBtn');
+
+const CH_NAMES = {1:"Chương 1 — Aggregate", 2:"Chương 2 — CTE", 3:"Chương 3 — Window Function"};
+const CH_ICON = {1:"Σ", 2:"🪜", 3:"🪟"};
+
+/* ============================ AUDIO ============================ */
+let actx;
+function ac(){ if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); } return actx; }
+function tone(freq, start, dur, type, gain){
+  const c = ac();
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.value = freq;
+  g.gain.value = 0;
+  osc.connect(g); g.connect(c.destination);
+  const t0 = c.currentTime + start;
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain||0.16, t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+  osc.start(t0); osc.stop(t0+dur+0.02);
+}
+function playCorrect(){
+  tone(523.25,0,0.16,'triangle');
+  tone(659.25,0.09,0.16,'triangle');
+  tone(783.99,0.18,0.28,'triangle');
+}
+function playWrong(){
+  tone(311.13,0,0.22,'sawtooth',0.11);
+  tone(233.08,0.14,0.32,'sawtooth',0.11);
+}
+function playTap(){ tone(880,0,0.06,'square',0.05); }
+function playWin(){
+  [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*0.11,0.3,'triangle'));
+}
+
+/* ============================ CONFETTI ============================ */
+function burstConfetti(x,y){
+  const colors = ['#4FD8CE','#FFC24B','#9B8CFF','#FF6B6B','#EEF0F7'];
+  const box = document.getElementById('confetti');
+  for(let i=0;i<26;i++){
+    const s = document.createElement('span');
+    const ang = Math.random()*Math.PI*2;
+    const dist = 60+Math.random()*120;
+    s.style.setProperty('--dx', Math.cos(ang)*dist+'px');
+    s.style.setProperty('--dy', Math.sin(ang)*dist+ (40+Math.random()*60) +'px');
+    s.style.setProperty('--rot', (Math.random()*720-360)+'deg');
+    s.style.left = x+'px'; s.style.top = y+'px';
+    s.style.background = colors[i%colors.length];
+    s.style.borderRadius = Math.random()>0.5 ? '50%':'2px';
+    box.appendChild(s);
+    setTimeout(()=>s.remove(), 1050);
+  }
+}
+
+/* ============================ RENDER HUD ============================ */
+function renderHud(){
+  xpNum.textContent = xp;
+  streakNum.textContent = streak;
+  streakFlame.classList.toggle('on', streak>=2);
+  heartsWrap.innerHTML = '';
+  for(let i=0;i<5;i++){
+    const el = document.createElement('span');
+    el.className = 'heart' + (i>=hearts ? ' lost':'');
+    el.textContent = '❤️';
+    heartsWrap.appendChild(el);
+  }
+}
+
+function renderProgress(){
+  if(phase!=='mcq'){ progressWrap.style.display='none'; return; }
+  progressWrap.style.display='block';
+  const q = SESSION_QUESTIONS[idx];
+  chLabel.textContent = CH_NAMES[q.ch];
+  const chQuestions = SESSION_QUESTIONS.filter(x=>x.ch===q.ch);
+  const posInCh = chQuestions.indexOf(q)+1;
+  qCounter.textContent = `${posInCh} / ${chQuestions.length}`;
+  track.innerHTML = '';
+  SESSION_QUESTIONS.forEach((qq,i)=>{
+    const seg = document.createElement('div');
+    seg.className='seg';
+    const fill = document.createElement('div');
+    fill.className='fill';
+    fill.style.width = (i < idx ? '100%' : i===idx ? '55%' : '0%');
+    seg.appendChild(fill);
+    track.appendChild(seg);
+  });
+}
+
+/* ============================ INTRO ============================ */
+function renderIntro(){
+  stage.innerHTML = `
+    <div class="card intro">
+      <div class="chapter-icons">
+        <div class="cicon"><div class="dot">Σ</div>Aggregate</div>
+        <div class="cicon"><div class="dot">🪜</div>CTE</div>
+        <div class="cicon"><div class="dot">🪟</div>Window Fn</div>
+      </div>
+      <div class="big">Sẵn sàng chinh phục SQL chưa?</div>
+      <div class="sub">24 câu trắc nghiệm + 8 bài SQL Lab tự viết query + 3 câu tự luận "vòng Boss". Mỗi lần refresh, thứ tự câu hỏi và A/B/C/D sẽ được đảo lại.<br>Trả lời đúng liên tiếp để giữ streak 🔥 — trả lời sai sẽ mất tim ❤️, nhưng đừng lo, hết tim vẫn học tiếp được!</div>
+      <button class="start-btn" id="startBtn">Bắt đầu Quest 🚀</button>
+    </div>`;
+  document.getElementById('startBtn').onclick = ()=>{
+    playTap();
+    phase='mcq'; idx=0; renderAll();
+  };
+}
+
+/* ============================ CHAPTER TRANSITION ============================ */
+function renderChapterIntro(ch, onDone){
+  stage.innerHTML = `
+    <div class="card intro">
+      <div class="chapter-icons"><div class="cicon"><div class="dot" style="font-size:26px;">${CH_ICON[ch]}</div></div></div>
+      <div class="big">${CH_NAMES[ch]}</div>
+      <div class="sub">${ ch===1 ? "Học cách gom nhiều dòng dữ liệu thành các con số tổng hợp: SUM, COUNT, AVG, GROUP BY, HAVING." :
+                          ch===2 ? "Học cách chia bài toán SQL phức tạp thành từng bước rõ ràng, dễ đọc, dễ debug." :
+                          "Học cách vừa giữ chi tiết từng dòng, vừa tính toán so sánh/xếp hạng với cả nhóm." }</div>
+      <button class="start-btn" id="chBtn">Vào chương ${ch}</button>
+    </div>`;
+  document.getElementById('chBtn').onclick = ()=>{ playTap(); onDone(); };
+}
+
+/* ============================ MCQ RENDER ============================ */
+let lastChapterShown = 0;
+function renderMcq(){
+  const q = SESSION_QUESTIONS[idx];
+  if(q.ch !== lastChapterShown){
+    lastChapterShown = q.ch;
+    renderChapterIntro(q.ch, ()=>{ renderQuestionCard(q); });
+    return;
+  }
+  renderQuestionCard(q);
+}
+
+function renderQuestionCard(q){
+  renderProgress();
+  const letters = ['A','B','C','D'];
+  stage.innerHTML = `
+    <div class="card" id="qCard">
+      <span class="badge">Chương ${q.ch} · ${q.ch===1?'Aggregate':q.ch===2?'CTE':'Window Function'}</span>
+      ${q.code ? `<pre class="code">${q.code}</pre>` : ''}
+      <div class="prompt">${q.q}</div>
+      <div class="options" id="opts"></div>
+      <div class="explain" id="explain"></div>
+      <button class="footer-btn" id="nextBtn">Tiếp tục →</button>
+    </div>`;
+  const optsWrap = document.getElementById('opts');
+  q.opts.forEach((opt,i)=>{
+    const b = document.createElement('button');
+    b.className='opt';
+    b.innerHTML = `<span class="k">${letters[i]}</span><span>${opt}</span>`;
+    b.onclick = ()=>answerMcq(q,i,b);
+    optsWrap.appendChild(b);
+  });
+}
+
+function answerMcq(q, chosen, btnEl){
+  const optsWrap = document.getElementById('opts');
+  const allBtns = optsWrap.querySelectorAll('.opt');
+  allBtns.forEach(b=>b.disabled=true);
+  const isCorrect = chosen === q.correct;
+  answeredCount++;
+
+  const explain = document.getElementById('explain');
+  const card = document.getElementById('qCard');
+
+  if(isCorrect){
+    btnEl.classList.add('correct');
+    correctCount++; streak++;
+    const bonus = streak>=5 ? 20 : streak>=3 ? 15 : 10;
+    xp += bonus;
+    playCorrect();
+    const rect = btnEl.getBoundingClientRect();
+    burstConfetti(rect.left+rect.width/2, rect.top+window.scrollY);
+    explain.innerHTML = `<span class="verdict ok">✅ Chính xác! +${bonus} XP${streak>=3?` (streak x${streak} 🔥)`:''}</span>${q.ex}`;
+  } else {
+    btnEl.classList.add('wrong');
+    allBtns[q.correct].classList.add('correct');
+    streak = 0;
+    hearts = Math.max(0, hearts-1);
+    playWrong();
+    card.classList.add('shake');
+    setTimeout(()=>card.classList.remove('shake'), 420);
+    explain.innerHTML = `<span class="verdict no">❌ Chưa đúng — đáp án đúng là <b>${letters()[q.correct]}</b></span>${q.ex}`;
+  }
+  allBtns.forEach((b,i)=>{ if(i!==chosen && i!==q.correct) b.classList.add('dim'); });
+  explain.classList.add('show');
+  renderHud();
+
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.classList.add('show');
+
+  if(!isCorrect && hearts===0){
+    awaitingRetryQ = q;
+    setTimeout(()=>{ modalBg.classList.add('show'); }, 550);
+    nextBtn.textContent = 'Nạp tim để tiếp tục';
+    nextBtn.onclick = ()=>{ modalBg.classList.add('show'); };
+  } else {
+    nextBtn.onclick = ()=>{ playTap(); goNextMcq(); };
+  }
+}
+function letters(){ return ['A','B','C','D']; }
+
+modalBtn.onclick = ()=>{
+  hearts = 5; renderHud();
+  modalBg.classList.remove('show');
+  goNextMcq();
+};
+
+function goNextMcq(){
+  idx++;
+  if(idx >= SESSION_QUESTIONS.length){
+    phase='lab'; labIdx=0; renderAll();
+  } else {
+    renderAll();
+  }
+}
+
+/* ============================ SQL LAB ENGINE ============================ */
+const LAB_SCHEMA = `Orders(OrderID, CustomerID, OrderDate, Region, Revenue, DiscountCode)\nEmployees(EmployeeID, Department, Salary)\nMonthlyRevenue(MonthStart, Revenue)`;
+
+async function initLabDb(){
+  if(labDb) return labDb;
+  if(labReadyPromise) return labReadyPromise;
+  labReadyPromise = (async()=>{
+    if(typeof initSqlJs !== 'function') throw new Error('Không tải được SQL engine. Hãy kiểm tra Internet rồi refresh lại trang.');
+    const SQL = await initSqlJs({
+      locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/${file}`
+    });
+    const db = new SQL.Database();
+    db.run(`
+      CREATE TABLE Orders (
+        OrderID INTEGER, CustomerID TEXT, OrderDate TEXT, Region TEXT,
+        Revenue REAL, DiscountCode TEXT
+      );
+      INSERT INTO Orders VALUES
+        (1001,'C001','2026-07-20','Taiwan',12000,NULL),
+        (1002,'C002','2026-08-01','Vietnam',18000,'SALE10'),
+        (1003,'C001','2026-08-03','Taiwan',25000,NULL),
+        (1004,'C003','2026-08-05','Taiwan',32000,'VIP'),
+        (1005,'C004','2026-08-08','Vietnam',9000,NULL),
+        (1006,'C002','2026-08-10','Taiwan',21000,NULL),
+        (1007,'C003','2026-08-12','Vietnam',15000,'SALE10'),
+        (1008,'C005','2026-08-15','Taiwan',42000,NULL),
+        (1009,'C001','2026-08-18','Vietnam',8000,NULL),
+        (1010,'C004','2026-08-20','Taiwan',27000,'VIP');
+
+      CREATE TABLE Employees (EmployeeID TEXT, Department TEXT, Salary REAL);
+      INSERT INTO Employees VALUES
+        ('E01','Sales',42000),('E02','Sales',52000),('E03','Sales',61000),
+        ('E04','Marketing',47000),('E05','Marketing',53000),
+        ('E06','HR',45000),('E07','HR',49000);
+
+      CREATE TABLE MonthlyRevenue (MonthStart TEXT, Revenue REAL);
+      INSERT INTO MonthlyRevenue VALUES
+        ('2026-01-01',50000),('2026-02-01',62000),('2026-03-01',58000),
+        ('2026-04-01',71000),('2026-05-01',69000),('2026-06-01',83000);
+    `);
+    labDb = db;
+    return labDb;
+  })();
+  return labReadyPromise;
+}
+
+function normalizeSqlText(s){
+  return String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+}
+function normalizeCell(v){
+  if(typeof v==='number') return Math.round(v*10000)/10000;
+  return v===null ? null : String(v);
+}
+function canonicalResult(result){
+  if(!result) return {cols:0, rows:[]};
+  const rows = result.values.map(row=>row.map(normalizeCell));
+  rows.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  return {cols:result.columns.length, rows};
+}
+function sameResult(a,b){
+  return JSON.stringify(canonicalResult(a)) === JSON.stringify(canonicalResult(b));
+}
+function execLastResult(db, sql){
+  const out = db.exec(sql);
+  return out.length ? out[out.length-1] : {columns:[], values:[]};
+}
+function resultTableHtml(result){
+  if(!result || !result.columns.length) return '<div class="run-msg warn">Query chạy nhưng không trả về bảng kết quả.</div>';
+  const esc = v => String(v===null?'NULL':v).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  return `<div class="result-table-wrap"><table class="result-table"><thead><tr>${result.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${result.values.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+let labIntroShown = false;
+function renderLab(){
+  progressWrap.style.display='none';
+  if(!labIntroShown){
+    labIntroShown = true;
+    stage.innerHTML = `
+      <div class="card intro">
+        <div class="chapter-icons"><div class="cicon"><div class="dot" style="font-size:22px;">⌨️</div></div></div>
+        <div class="big">SQL Lab — tự viết query</div>
+        <div class="sub">8 đề thực hành. Bạn phải tự gõ SQL rồi bấm <b>Run & Check</b>. Hệ thống chạy query thật trên database mẫu trong trình duyệt, báo lỗi cú pháp hoặc so kết quả với đáp án chuẩn.</div>
+        <button class="start-btn" id="labStart">Mở SQL Lab</button>
+      </div>`;
+    document.getElementById('labStart').onclick = async()=>{
+      playTap();
+      const btn = document.getElementById('labStart');
+      btn.disabled = true; btn.textContent = 'Đang nạp SQL engine...';
+      try{ await initLabDb(); renderLabQuestion(); }
+      catch(err){ btn.disabled=false; btn.textContent='Thử nạp lại'; alert(err.message); }
+    };
+    return;
+  }
+  renderLabQuestion();
+}
+
+function renderLabQuestion(){
+  const item = SESSION_LAB[labIdx];
+  stage.innerHTML = `
+    <div class="card">
+      <span class="badge oe">SQL Lab ${labIdx+1} / ${SESSION_LAB.length}</span>
+      <div class="prompt"><b>${item.title}</b><br>${item.q}</div>
+      <div class="lab-schema"><b>SCHEMA</b>\n${LAB_SCHEMA}</div>
+      <textarea class="sql-input" id="sqlInput" spellcheck="false" placeholder="SELECT ..."></textarea>
+      <div class="lab-actions">
+        <button class="lab-btn" id="runSqlBtn">▶ Run & Check</button>
+        <button class="lab-btn secondary" id="hintBtn">Gợi ý</button>
+        <button class="lab-btn secondary" id="solutionBtn">Xem đáp án</button>
+      </div>
+      <div class="run-result" id="runResult"></div>
+      <div class="solution-box" id="solutionBox"><pre class="code">${item.solution.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre></div>
+      <button class="footer-btn" id="labNextBtn">${labIdx<SESSION_LAB.length-1?'Bài tiếp theo →':'Sang vòng Boss →'}</button>
+    </div>`;
+
+  const ta = document.getElementById('sqlInput');
+  ta.addEventListener('keydown', e=>{
+    if(e.key==='Tab'){
+      e.preventDefault();
+      const s=ta.selectionStart, en=ta.selectionEnd;
+      ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(en);
+      ta.selectionStart=ta.selectionEnd=s+2;
+    }
+    if((e.ctrlKey||e.metaKey) && e.key==='Enter') document.getElementById('runSqlBtn').click();
+  });
+  document.getElementById('hintBtn').onclick = ()=>{
+    const rr=document.getElementById('runResult'); rr.className='run-result show';
+    rr.innerHTML=`<div class="run-msg warn">💡 ${item.hint}</div>`;
+  };
+  document.getElementById('solutionBtn').onclick = ()=>document.getElementById('solutionBox').classList.toggle('show');
+  document.getElementById('runSqlBtn').onclick = ()=>runAndCheckSql(item);
+  document.getElementById('labNextBtn').onclick = ()=>{
+    playTap(); labIdx++;
+    if(labIdx>=SESSION_LAB.length){ phase='oe'; oeIdx=0; renderAll(); }
+    else renderLabQuestion();
+  };
+}
+
+async function runAndCheckSql(item){
+  const rr = document.getElementById('runResult');
+  const next = document.getElementById('labNextBtn');
+  const sql = document.getElementById('sqlInput').value.trim();
+  rr.className='run-result show';
+  if(!sql){ rr.innerHTML='<div class="run-msg no">Bạn chưa nhập SQL.</div>'; return; }
+  try{
+    const db = await initLabDb();
+    const got = execLastResult(db, sql);
+    const expected = execLastResult(db, item.solution);
+    const normalized = normalizeSqlText(sql);
+    const missing = (item.mustInclude||[]).filter(k=>!normalized.includes(k));
+    const correct = sameResult(got, expected) && missing.length===0;
+    if(correct){
+      const already = labResults.some(r=>r.idx===labIdx && r.correct);
+      if(!already){ labCorrect++; xp += 20; renderHud(); playCorrect(); }
+      labResults.push({idx:labIdx, correct:true});
+      rr.innerHTML = `<div class="run-msg ok">✅ Query chạy được và kết quả đúng. +20 XP</div>${resultTableHtml(got)}`;
+      next.classList.add('show');
+    } else {
+      labResults.push({idx:labIdx, correct:false});
+      const msg = sameResult(got, expected)
+        ? `⚠️ Kết quả đúng, nhưng đề yêu cầu kỹ thuật: <b>${missing.join(', ')}</b>. Hãy viết lại đúng yêu cầu.`
+        : '❌ Query chạy được, nhưng kết quả chưa khớp đáp án. Bạn có thể sửa rồi Run lại.';
+      rr.innerHTML = `<div class="run-msg ${sameResult(got, expected)?'warn':'no'}">${msg}</div>${resultTableHtml(got)}`;
+      next.classList.add('show');
+      playWrong();
+    }
+  } catch(err){
+    rr.innerHTML = `<div class="run-msg no">🧩 SQL chưa chạy được: ${String(err.message||err).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}</div>`;
+    next.classList.add('show');
+    playWrong();
+  }
+}
+
+/* ============================ OPEN-ENDED ============================ */
+function renderOe(){
+  progressWrap.style.display='none';
+  if(oeIdx===0 && !window._oeIntroShown){
+    window._oeIntroShown = true;
+    stage.innerHTML = `
+      <div class="card intro">
+        <div class="chapter-icons"><div class="cicon"><div class="dot" style="font-size:22px;">🏆</div></div></div>
+        <div class="big">Vòng Boss — Tự luận</div>
+        <div class="sub">${SESSION_OPEN_ENDED.length} câu hỏi mở để bạn diễn đạt bằng lời của chính mình. Sau khi nộp, hệ thống sẽ so khớp ý với đáp án mẫu và cho % trùng khớp, kèm giải thích đầy đủ.</div>
+        <button class="start-btn" id="oeStart">Vào vòng Boss 🔥</button>
+      </div>`;
+    document.getElementById('oeStart').onclick = ()=>{ playTap(); renderOeQuestion(); };
+    return;
+  }
+  renderOeQuestion();
+}
+
+function renderOeQuestion(){
+  const item = SESSION_OPEN_ENDED[oeIdx];
+  stage.innerHTML = `
+    <div class="card">
+      <span class="badge oe">Tự luận ${oeIdx+1} / ${SESSION_OPEN_ENDED.length}</span>
+      <div class="prompt">${item.q}</div>
+      <textarea class="oe-input" id="oeInput" placeholder="Viết câu trả lời của bạn ở đây..."></textarea>
+      <button class="footer-btn show" id="oeSubmit">Nộp câu trả lời</button>
+      <div class="explain" id="oeExplain"></div>
+    </div>`;
+  document.getElementById('oeSubmit').onclick = ()=>gradeOe(item);
+}
+
+function gradeOe(item){
+  const input = document.getElementById('oeInput');
+  const text = (input.value||'').toLowerCase();
+  let hit = 0;
+  item.kw.forEach(k=>{ if(text.includes(k.toLowerCase())) hit++; });
+  let pct = Math.round((hit/item.kw.length)*100);
+  if(text.trim().length < 15) pct = Math.min(pct, 15);
+  pct = Math.max(0, Math.min(100, pct));
+  oeResults.push({q:item.q, answer:input.value||'(bỏ trống)', pct, ref:item.ref});
+
+  input.disabled = true;
+  document.getElementById('oeSubmit').style.display='none';
+  const ex = document.getElementById('oeExplain');
+  const verdictClass = pct>=60 ? 'ok' : 'no';
+  const verdictText = pct>=75 ? '🎯 Rất sát ý!' : pct>=45 ? '👍 Đúng hướng, còn thiếu vài ý' : '💡 Cùng xem lại nhé';
+  if(pct>=45){ playCorrect(); } else { playWrong(); }
+  ex.innerHTML = `
+    <span class="verdict ${verdictClass}">${verdictText} — Mức khớp ý ước tính: ${pct}%</span>
+    <div class="match-bar"><div class="match-fill" style="width:${pct}%"></div></div>
+    <div style="margin-top:12px;"><b>Đáp án mẫu tham khảo:</b><br>${item.ref}</div>
+  `;
+  ex.classList.add('show');
+
+  const nextBtn = document.createElement('button');
+  nextBtn.className='footer-btn show';
+  nextBtn.textContent = oeIdx<SESSION_OPEN_ENDED.length-1 ? 'Câu tiếp theo →' : 'Xem kết quả tổng kết 🏁';
+  nextBtn.onclick = ()=>{
+    playTap();
+    oeIdx++;
+    if(oeIdx>=SESSION_OPEN_ENDED.length){ phase='summary'; renderAll(); }
+    else { renderOeQuestion(); }
+  };
+  document.querySelector('.card').appendChild(nextBtn);
+}
+
+/* ============================ SUMMARY ============================ */
+function renderSummary(){
+  progressWrap.style.display='none';
+  playWin();
+  const accuracy = answeredCount ? Math.round((correctCount/answeredCount)*100) : 0;
+  const avgOe = oeResults.length ? Math.round(oeResults.reduce((a,b)=>a+b.pct,0)/oeResults.length) : 0;
+  const labAccuracy = SESSION_LAB.length ? Math.round((labCorrect/SESSION_LAB.length)*100) : 0;
+  stage.innerHTML = `
+    <div class="card">
+      <div class="intro" style="padding:10px 4px 4px;">
+        <div class="chapter-icons"><div class="cicon"><div class="dot" style="font-size:26px;">🎉</div></div></div>
+        <div class="big">Hoàn thành SQL Quest!</div>
+        <div class="sub">Bạn đã đi qua 3 chương lý thuyết, SQL Lab chạy query thật và vòng tự luận.</div>
+      </div>
+      <div class="summary-grid">
+        <div class="sbox"><div class="num">${xp}</div><div class="lbl">TỔNG XP</div></div>
+        <div class="sbox"><div class="num">${accuracy}%</div><div class="lbl">ĐỘ CHÍNH XÁC MCQ</div></div>
+        <div class="sbox"><div class="num">${labAccuracy}%</div><div class="lbl">SQL LAB ĐÚNG</div></div>
+        <div class="sbox"><div class="num">${avgOe}%</div><div class="lbl">KHỚP Ý TỰ LUẬN</div></div>
+      </div>
+      <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; margin:20px 0 10px;">Xem lại phần tự luận</div>
+      ${oeResults.map(r=>`
+        <div class="oe-review">
+          <div class="q">${r.q}</div>
+          <div class="a">Bạn trả lời: "${r.answer}"</div>
+          <div class="match-bar"><div class="match-fill" style="width:${r.pct}%"></div></div>
+          <div class="match-pct" style="margin-top:4px;">${r.pct}% khớp ý</div>
+        </div>`).join('')}
+      <button class="footer-btn show" id="restartBtn">Làm lại từ đầu 🔄</button>
+    </div>`;
+  document.getElementById('restartBtn').onclick = ()=>{
+    xp=0; hearts=5; streak=0; correctCount=0; answeredCount=0; idx=0; oeIdx=0; oeResults=[]; labIdx=0; labResults=[]; labCorrect=0;
+    lastChapterShown=0; window._oeIntroShown=false; labIntroShown=false;
+    phase='intro'; renderAll();
+  };
+}
+
+/* ============================ ROUTER ============================ */
+function renderAll(){
+  renderHud();
+  if(phase==='intro') renderIntro();
+  else if(phase==='mcq') renderMcq();
+  else if(phase==='lab') renderLab();
+  else if(phase==='oe') renderOe();
+  else if(phase==='summary') renderSummary();
+}
+
+renderAll();
+</script>
+</body>
+</html>
