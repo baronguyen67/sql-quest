@@ -588,7 +588,9 @@ const OPEN_ENDED = [
 
 /* ============================ PRACTICAL SQL LAB ============================ */
 const PRACTICAL_SQL = [
+  /* ================= CHAPTER 1 — AGGREGATE ================= */
   {
+    ch:1,
     title:"Đếm đơn hàng theo mốc thời gian",
     difficulty:"Easy",
     q:"Đếm số đơn hàng được tạo từ ngày 2026-08-01 trở đi.",
@@ -596,7 +598,7 @@ const PRACTICAL_SQL = [
     requirements:[
       "Cột trả về: <code>SoDonHang</code>",
       "Chỉ xét các đơn có <code>OrderDate &gt;= '2026-08-01'</code>",
-      "Mỗi đơn hàng tương ứng một dòng trong bảng <code>Orders</code>"
+      "Dùng hàm tổng hợp để đếm số dòng"
     ],
     starter:"-- Count orders from 2026-08-01\nSELECT ",
     hint:"Dùng COUNT(*) để đếm số dòng, sau đó lọc ngày bằng WHERE.",
@@ -604,6 +606,7 @@ const PRACTICAL_SQL = [
     mustInclude:["count","where"]
   },
   {
+    ch:1,
     title:"Doanh thu theo khu vực",
     difficulty:"Easy",
     q:"Tính tổng doanh thu theo từng khu vực và chỉ giữ những khu vực có tổng doanh thu lớn hơn 40,000.",
@@ -619,6 +622,7 @@ const PRACTICAL_SQL = [
     mustInclude:["group by","having","sum"]
   },
   {
+    ch:1,
     title:"Khách hàng chi tiêu cao",
     difficulty:"Easy",
     q:"Tính tổng chi tiêu của từng khách hàng và chỉ trả về khách có tổng Revenue lớn hơn 30,000.",
@@ -630,12 +634,48 @@ const PRACTICAL_SQL = [
     ],
     starter:"-- High-spending customers\nSELECT ",
     hint:"GROUP BY CustomerID + HAVING SUM(Revenue) > 30000.",
-    solution:"SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID HAVING SUM(Revenue) > 30000;",
+    solution:"SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID HAVING SUM(Revenue) > 30000 ORDER BY TongChiTieu DESC;",
     mustInclude:["group by","having","sum"]
   },
   {
-    title:"CTE — chia bài toán thành 2 bước",
+    ch:1,
+    title:"Số khách hàng thật theo khu vực",
+    difficulty:"Easy",
+    q:"Với mỗi khu vực, đếm số khách hàng khác nhau đã phát sinh đơn hàng.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>Region</code>, <code>SoKhachHang</code>",
+      "Một khách đặt nhiều đơn trong cùng khu vực chỉ được đếm một lần",
+      "Sắp xếp <code>SoKhachHang</code> giảm dần, nếu bằng nhau thì <code>Region</code> tăng dần"
+    ],
+    starter:"-- Unique customers by region\nSELECT ",
+    hint:"Dùng COUNT(DISTINCT CustomerID) và GROUP BY Region.",
+    solution:"SELECT Region, COUNT(DISTINCT CustomerID) AS SoKhachHang FROM Orders GROUP BY Region ORDER BY SoKhachHang DESC, Region ASC;",
+    mustInclude:["count","distinct","group by"]
+  },
+  {
+    ch:1,
+    title:"Doanh thu theo tháng",
     difficulty:"Medium",
+    q:"Tổng hợp doanh thu và số đơn theo từng tháng dựa trên OrderDate.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>Thang</code>, <code>DoanhThu</code>, <code>SoDon</code>",
+      "<code>Thang</code> có định dạng <code>YYYY-MM</code>",
+      "Tính SUM(Revenue) và COUNT(*) cho từng tháng",
+      "Sắp xếp tháng tăng dần"
+    ],
+    starter:"-- Monthly aggregate in SQLite\nSELECT ",
+    hint:"Trong SQLite có thể dùng strftime('%Y-%m', OrderDate), sau đó GROUP BY theo biểu thức tháng.",
+    solution:"SELECT strftime('%Y-%m', OrderDate) AS Thang, SUM(Revenue) AS DoanhThu, COUNT(*) AS SoDon FROM Orders GROUP BY strftime('%Y-%m', OrderDate) ORDER BY Thang ASC;",
+    mustInclude:["strftime","group by","sum","count"]
+  },
+
+  /* ================= CHAPTER 2 — CTE ================= */
+  {
+    ch:2,
+    title:"CTE — lọc khách chi tiêu cao",
+    difficulty:"Easy",
     q:"Bắt buộc dùng CTE: bước 1 tính tổng Revenue từng khách hàng; bước 2 lọc những khách có tổng chi tiêu lớn hơn 30,000.",
     tables:["Orders"],
     requirements:[
@@ -646,12 +686,83 @@ const PRACTICAL_SQL = [
     ],
     starter:"-- Step 1: aggregate in a CTE\nWITH ",
     hint:"WITH CustomerSpend AS (...) SELECT ... FROM CustomerSpend WHERE ...",
-    solution:"WITH CustomerSpend AS (SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID) SELECT CustomerID, TongChiTieu FROM CustomerSpend WHERE TongChiTieu > 30000;",
+    solution:"WITH CustomerSpend AS (SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID) SELECT CustomerID, TongChiTieu FROM CustomerSpend WHERE TongChiTieu > 30000 ORDER BY TongChiTieu DESC;",
     mustInclude:["with","group by","where"]
   },
   {
-    title:"Top 3 đơn hàng bằng ROW_NUMBER",
+    ch:2,
+    title:"CTE — tháng doanh thu cao",
+    difficulty:"Easy",
+    q:"Dùng CTE để tính doanh thu từng tháng, sau đó chỉ giữ tháng có doanh thu từ 50,000 trở lên.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>Thang</code>, <code>DoanhThu</code>",
+      "CTE phải tính SUM(Revenue) theo tháng",
+      "Query ngoài lọc <code>DoanhThu &gt;= 50000</code>",
+      "Sắp xếp DoanhThu giảm dần"
+    ],
+    starter:"-- Monthly revenue with a CTE\nWITH ",
+    hint:"Tạo CTE MonthlyRevenue từ Orders rồi SELECT ở lớp ngoài.",
+    solution:"WITH Monthly AS (SELECT strftime('%Y-%m', OrderDate) AS Thang, SUM(Revenue) AS DoanhThu FROM Orders GROUP BY strftime('%Y-%m', OrderDate)) SELECT Thang, DoanhThu FROM Monthly WHERE DoanhThu >= 50000 ORDER BY DoanhThu DESC;",
+    mustInclude:["with","group by","where","sum"]
+  },
+  {
+    ch:2,
+    title:"Hai CTE nối tiếp nhau",
     difficulty:"Medium",
+    q:"Dùng 2 CTE: CTE đầu tính tổng chi tiêu từng khách; CTE thứ hai chỉ giữ khách chi tiêu từ 30,000 trở lên. Cuối cùng trả kết quả sắp xếp giảm dần.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>CustomerID</code>, <code>TongChiTieu</code>",
+      "Có ít nhất 2 CTE trong cùng một WITH",
+      "CTE sau sử dụng kết quả CTE trước",
+      "Chỉ giữ <code>TongChiTieu &gt;= 30000</code>"
+    ],
+    starter:"-- Two chained CTEs\nWITH ",
+    hint:"WITH CustomerSpend AS (...), HighSpend AS (SELECT ... FROM CustomerSpend WHERE ...) SELECT ...",
+    solution:"WITH CustomerSpend AS (SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID), HighSpend AS (SELECT CustomerID, TongChiTieu FROM CustomerSpend WHERE TongChiTieu >= 30000) SELECT CustomerID, TongChiTieu FROM HighSpend ORDER BY TongChiTieu DESC;",
+    mustInclude:["with","group by","where"]
+  },
+  {
+    ch:2,
+    title:"CTE — tỷ lệ đơn có mã giảm giá",
+    difficulty:"Medium",
+    q:"Dùng CTE để thống kê theo Region: tổng số đơn và số đơn có DiscountCode, sau đó tính tỷ lệ phần trăm đơn có mã giảm giá.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>Region</code>, <code>TongDon</code>, <code>DonCoMa</code>, <code>TyLeCoMa</code>",
+      "CTE phải tổng hợp COUNT(*) và COUNT(DiscountCode) theo Region",
+      "Query ngoài tính <code>DonCoMa * 100.0 / TongDon</code>",
+      "Sắp xếp TyLeCoMa giảm dần"
+    ],
+    starter:"-- Aggregate first, calculate ratio outside\nWITH ",
+    hint:"COUNT(DiscountCode) bỏ qua NULL. Hãy tổng hợp trong CTE trước rồi tính % ở query ngoài.",
+    solution:"WITH RegionStats AS (SELECT Region, COUNT(*) AS TongDon, COUNT(DiscountCode) AS DonCoMa FROM Orders GROUP BY Region) SELECT Region, TongDon, DonCoMa, DonCoMa * 100.0 / TongDon AS TyLeCoMa FROM RegionStats ORDER BY TyLeCoMa DESC;",
+    mustInclude:["with","count","group by"]
+  },
+  {
+    ch:2,
+    title:"CTE — so sánh đơn hàng với tổng chi tiêu khách",
+    difficulty:"Hard",
+    q:"Tạo CTE tính tổng chi tiêu từng khách, sau đó JOIN lại Orders để hiển thị từng đơn hàng cùng tổng chi tiêu của khách đó.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>OrderID</code>, <code>CustomerID</code>, <code>Revenue</code>, <code>TongChiTieuKhach</code>",
+      "CTE tổng hợp SUM(Revenue) theo CustomerID",
+      "JOIN CTE với Orders theo CustomerID",
+      "Sắp xếp OrderID tăng dần"
+    ],
+    starter:"-- Aggregate in CTE, then join back\nWITH ",
+    hint:"WITH CustomerSpend AS (...) SELECT ... FROM Orders o JOIN CustomerSpend c ON ...",
+    solution:"WITH CustomerSpend AS (SELECT CustomerID, SUM(Revenue) AS TongChiTieuKhach FROM Orders GROUP BY CustomerID) SELECT o.OrderID, o.CustomerID, o.Revenue, c.TongChiTieuKhach FROM Orders o JOIN CustomerSpend c ON o.CustomerID = c.CustomerID ORDER BY o.OrderID ASC;",
+    mustInclude:["with","join","group by"]
+  },
+
+  /* ================= CHAPTER 3 — WINDOW FUNCTION ================= */
+  {
+    ch:3,
+    title:"Top 3 đơn hàng bằng ROW_NUMBER",
+    difficulty:"Easy",
     q:"Dùng ROW_NUMBER() kết hợp CTE để tìm 3 đơn hàng có Revenue cao nhất.",
     tables:["Orders"],
     requirements:[
@@ -662,12 +773,13 @@ const PRACTICAL_SQL = [
     ],
     starter:"-- Rank orders by revenue\nWITH ",
     hint:"ROW_NUMBER() OVER (ORDER BY Revenue DESC), rồi lọc Hang <= 3 ở lớp ngoài.",
-    solution:"WITH RankedOrders AS (SELECT OrderID, Revenue, ROW_NUMBER() OVER (ORDER BY Revenue DESC) AS Hang FROM Orders) SELECT OrderID, Revenue, Hang FROM RankedOrders WHERE Hang <= 3;",
+    solution:"WITH RankedOrders AS (SELECT OrderID, Revenue, ROW_NUMBER() OVER (ORDER BY Revenue DESC) AS Hang FROM Orders) SELECT OrderID, Revenue, Hang FROM RankedOrders WHERE Hang <= 3 ORDER BY Hang ASC;",
     mustInclude:["row_number","over","with"]
   },
   {
+    ch:3,
     title:"Lương trung bình từng phòng ban",
-    difficulty:"Medium",
+    difficulty:"Easy",
     q:"Giữ nguyên từng nhân viên và thêm một cột thể hiện mức lương trung bình của phòng ban mà nhân viên đó thuộc về.",
     tables:["Employees"],
     requirements:[
@@ -677,10 +789,11 @@ const PRACTICAL_SQL = [
     ],
     starter:"-- Keep each employee row + department average\nSELECT ",
     hint:"AVG(Salary) OVER (PARTITION BY Department).",
-    solution:"SELECT EmployeeID, Department, Salary, AVG(Salary) OVER (PARTITION BY Department) AS LuongTB_PB FROM Employees;",
+    solution:"SELECT EmployeeID, Department, Salary, AVG(Salary) OVER (PARTITION BY Department) AS LuongTB_PB FROM Employees ORDER BY EmployeeID ASC;",
     mustInclude:["avg","over","partition by"]
   },
   {
+    ch:3,
     title:"Running total doanh thu",
     difficulty:"Medium",
     q:"Tính doanh thu cộng dồn theo thời gian từ bảng MonthlyRevenue.",
@@ -692,10 +805,28 @@ const PRACTICAL_SQL = [
     ],
     starter:"-- Running total by month\nSELECT ",
     hint:"SUM(Revenue) OVER (ORDER BY MonthStart).",
-    solution:"SELECT MonthStart, Revenue, SUM(Revenue) OVER (ORDER BY MonthStart) AS DT_CongDon FROM MonthlyRevenue;",
+    solution:"SELECT MonthStart, Revenue, SUM(Revenue) OVER (ORDER BY MonthStart) AS DT_CongDon FROM MonthlyRevenue ORDER BY MonthStart ASC;",
     mustInclude:["sum","over","order by"]
   },
   {
+    ch:3,
+    title:"So sánh tháng này với tháng trước",
+    difficulty:"Medium",
+    q:"Dùng LAG() để hiển thị doanh thu tháng hiện tại, doanh thu tháng trước và mức chênh lệch.",
+    tables:["MonthlyRevenue"],
+    requirements:[
+      "Cột trả về: <code>MonthStart</code>, <code>Revenue</code>, <code>DoanhThuThangTruoc</code>, <code>ChenhLech</code>",
+      "Dùng <code>LAG(Revenue)</code> theo MonthStart",
+      "<code>ChenhLech = Revenue - doanh thu tháng trước</code>",
+      "Sắp xếp MonthStart tăng dần"
+    ],
+    starter:"-- Compare each month with previous month\nSELECT ",
+    hint:"Bạn có thể gọi LAG(Revenue) OVER (ORDER BY MonthStart) cho cả cột tháng trước và phép trừ.",
+    solution:"SELECT MonthStart, Revenue, LAG(Revenue) OVER (ORDER BY MonthStart) AS DoanhThuThangTruoc, Revenue - LAG(Revenue) OVER (ORDER BY MonthStart) AS ChenhLech FROM MonthlyRevenue ORDER BY MonthStart ASC;",
+    mustInclude:["lag","over","order by"]
+  },
+  {
+    ch:3,
     title:"Aggregate + Rank + % đóng góp",
     difficulty:"Hard",
     q:"Với mỗi khách hàng, tính tổng chi tiêu, xếp hạng theo tổng chi tiêu giảm dần và tính phần trăm đóng góp của khách đó trong tổng doanh thu.",
@@ -708,7 +839,7 @@ const PRACTICAL_SQL = [
     ],
     starter:"-- Aggregate first, then rank + contribution %\nWITH ",
     hint:"CTE để SUM theo khách trước; sau đó RANK() OVER(...) và TongChiTieu * 100.0 / SUM(TongChiTieu) OVER().",
-    solution:"WITH CustomerSpend AS (SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID) SELECT CustomerID, TongChiTieu, RANK() OVER (ORDER BY TongChiTieu DESC) AS HangChiTieu, TongChiTieu * 100.0 / SUM(TongChiTieu) OVER () AS PhanTramDongGop FROM CustomerSpend;",
+    solution:"WITH CustomerSpend AS (SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID) SELECT CustomerID, TongChiTieu, RANK() OVER (ORDER BY TongChiTieu DESC) AS HangChiTieu, TongChiTieu * 100.0 / SUM(TongChiTieu) OVER () AS PhanTramDongGop FROM CustomerSpend ORDER BY HangChiTieu ASC, CustomerID ASC;",
     mustInclude:["with","rank","over","sum"]
   }
 ];
@@ -734,7 +865,12 @@ const SESSION_QUESTIONS = [1,2,3].flatMap(ch =>
   shuffleArray(QUESTIONS.filter(q=>q.ch===ch)).map(shuffleQuestionOptions)
 );
 const SESSION_OPEN_ENDED = shuffleArray(OPEN_ENDED);
-const SESSION_LAB = shuffleArray(PRACTICAL_SQL);
+const SESSION_LABS_BY_CHAPTER = {
+  1: shuffleArray(PRACTICAL_SQL.filter(x=>x.ch===1)),
+  2: shuffleArray(PRACTICAL_SQL.filter(x=>x.ch===2)),
+  3: shuffleArray(PRACTICAL_SQL.filter(x=>x.ch===3))
+};
+const SESSION_LAB = [1,2,3].flatMap(ch=>SESSION_LABS_BY_CHAPTER[ch]);
 
 /* ============================ STATE ============================ */
 let xp = 0, hearts = 5, streak = 0, correctCount = 0, answeredCount = 0;
@@ -743,6 +879,7 @@ let phase = "intro"; // intro | mcq | lab | oe | summary
 let oeIdx = 0;
 let oeResults = [];
 let labIdx = 0;
+let labChapter = 1;
 let labResults = [];
 let labCorrect = 0;
 let labDb = null;
@@ -858,7 +995,7 @@ function renderIntro(){
         <div class="cicon"><div class="dot">🪟</div>Window Fn</div>
       </div>
       <div class="big">Sẵn sàng chinh phục SQL chưa?</div>
-      <div class="sub">24 câu trắc nghiệm + 8 bài SQL Lab tự viết query + 3 câu tự luận "vòng Boss". Mỗi lần refresh, thứ tự câu hỏi và A/B/C/D sẽ được đảo lại.<br>Trả lời đúng liên tiếp để giữ streak 🔥 — trả lời sai sẽ mất tim ❤️, nhưng đừng lo, hết tim vẫn học tiếp được!</div>
+      <div class="sub">24 câu trắc nghiệm + 15 bài SQL Lab chia ngay sau từng chương + 3 câu tự luận "vòng Boss". Mỗi lần refresh, thứ tự câu hỏi, A/B/C/D và bài Lab trong từng chương sẽ được đảo lại.<br>Trả lời đúng liên tiếp để giữ streak 🔥 — trả lời sai sẽ mất tim ❤️, nhưng đừng lo, hết tim vẫn học tiếp được!</div>
       <button class="start-btn" id="startBtn">Bắt đầu Quest 🚀</button>
     </div>`;
   document.getElementById('startBtn').onclick = ()=>{
@@ -969,9 +1106,16 @@ modalBtn.onclick = ()=>{
 };
 
 function goNextMcq(){
+  const finishedChapter = SESSION_QUESTIONS[idx].ch;
   idx++;
-  if(idx >= SESSION_QUESTIONS.length){
-    phase='lab'; labIdx=0; renderAll();
+  const nextQuestion = SESSION_QUESTIONS[idx];
+
+  // Hết câu hỏi của một chương -> vào SQL Lab của chính chương đó ngay.
+  if(!nextQuestion || nextQuestion.ch !== finishedChapter){
+    labChapter = finishedChapter;
+    labIdx = 0;
+    phase = 'lab';
+    renderAll();
   } else {
     renderAll();
   }
@@ -1105,24 +1249,41 @@ function updateLabStatus(kind, text){
   el.textContent='● '+text;
 }
 
+function currentChapterLabs(){
+  return SESSION_LABS_BY_CHAPTER[labChapter] || [];
+}
+
 function goNextLab(){
   playTap();
   labIdx++;
-  if(labIdx>=SESSION_LAB.length){ phase='oe'; oeIdx=0; renderAll(); }
-  else renderLabQuestion();
+  const labs = currentChapterLabs();
+  if(labIdx >= labs.length){
+    // Sau Lab chương 1/2 quay lại câu hỏi chương kế tiếp.
+    // Sau Lab chương 3 mới vào vòng tự luận.
+    if(labChapter < 3){
+      phase = 'mcq';
+      renderAll();
+    }else{
+      phase = 'oe';
+      oeIdx = 0;
+      renderAll();
+    }
+  }else{
+    renderLabQuestion();
+  }
 }
 
-let labIntroShown = false;
+let labIntroShown = {1:false, 2:false, 3:false};
 function renderLab(){
   progressWrap.style.display='none';
-  if(!labIntroShown){
-    labIntroShown = true;
+  if(!labIntroShown[labChapter]){
+    labIntroShown[labChapter] = true;
     stage.innerHTML = `
       <div class="card intro">
         <div class="chapter-icons"><div class="cicon"><div class="dot" style="font-size:22px;">⌨️</div></div></div>
-        <div class="big">SQL Lab — Practice Workspace</div>
-        <div class="sub">Giao diện thực hành được tách làm 2 phần: <b>đề + schema + output mong đợi</b> ở bên trái, và <b>SQL editor + kết quả chạy</b> ở bên phải. Nút <b>Chạy</b> chỉ chạy thử; <b>Nộp bài</b> mới chấm đúng/sai.</div>
-        <button class="start-btn" id="labStart">Mở SQL Lab</button>
+        <div class="big">SQL Lab — ${CH_NAMES[labChapter]}</div>
+        <div class="sub">Bạn vừa hoàn thành phần lý thuyết của chương ${labChapter}. Bây giờ làm <b>${currentChapterLabs().length} bài thực hành</b> đúng chủ đề vừa học trước khi sang chương tiếp theo.<br><br><b>Chạy</b> = xem thử output · <b>Nộp bài</b> = chấm đúng/sai.</div>
+        <button class="start-btn" id="labStart">Bắt đầu Lab chương ${labChapter} ⌨️</button>
       </div>`;
     document.getElementById('labStart').onclick = async()=>{
       playTap();
@@ -1137,13 +1298,15 @@ function renderLab(){
 }
 
 function renderLabQuestion(){
-  const item = SESSION_LAB[labIdx];
+  const labs = currentChapterLabs();
+  const item = labs[labIdx];
   const starter = item.starter || '-- Viết SQL của bạn ở đây\nSELECT ';
   stage.innerHTML = `
     <div class="lab-workspace">
       <section class="lab-problem-pane">
         <div class="lab-meta">
-          <span>${labIdx+1}/${SESSION_LAB.length}</span><span>·</span>
+          <span>Chương ${labChapter}</span><span>·</span>
+          <span>${labIdx+1}/${labs.length}</span><span>·</span>
           <span class="lab-difficulty">${escHtml(item.difficulty||'Practice')}</span>
           <span id="labDoneMeta"></span>
         </div>
@@ -1232,10 +1395,14 @@ function renderLabQuestion(){
   document.getElementById('runSqlBtn').onclick = ()=>runSqlOnly(item);
   document.getElementById('submitSqlBtn').onclick = ()=>submitSql(item);
   document.getElementById('skipLabBtn').onclick = ()=>{
-    labResults.push({idx:labIdx, correct:false, skipped:true});
+    labResults.push({ch:labChapter, idx:labIdx, correct:false, skipped:true});
     goNextLab();
   };
-  document.getElementById('labNextBtn').onclick = goNextLab;
+  const labNextBtn = document.getElementById('labNextBtn');
+  labNextBtn.textContent = labIdx < labs.length-1
+    ? 'Bài thực hành tiếp theo →'
+    : (labChapter < 3 ? `Hoàn thành Lab → Sang chương ${labChapter+1}` : 'Hoàn thành Lab → Vòng tự luận 🏆');
+  labNextBtn.onclick = goNextLab;
 
   document.getElementById('solutionDetails').addEventListener('toggle', e=>{
     if(e.target.open) document.getElementById('labNextBtn').classList.add('show');
@@ -1280,9 +1447,9 @@ async function submitSql(item){
     const correct=sameResult(got,expected) && missing.length===0;
 
     if(correct){
-      const already=labResults.some(r=>r.idx===labIdx && r.correct);
+      const already=labResults.some(r=>r.ch===labChapter && r.idx===labIdx && r.correct);
       if(!already){ labCorrect++; xp+=20; renderHud(); playCorrect(); }
-      labResults.push({idx:labIdx,correct:true});
+      labResults.push({ch:labChapter,idx:labIdx,correct:true});
       updateLabStatus('ok','Thành công');
       document.getElementById('labDoneMeta').innerHTML='<span class="lab-done">· ✓ Đã hoàn thành</span>';
       rr.innerHTML=`<div class="run-msg ok">✅ Chính xác — output và kỹ thuật SQL đều đúng. +20 XP</div>${resultWithCountHtml(got)}`;
@@ -1290,7 +1457,7 @@ async function submitSql(item){
       const rect=document.getElementById('submitSqlBtn').getBoundingClientRect();
       burstConfetti(rect.left+rect.width/2, rect.top+window.scrollY);
     }else{
-      labResults.push({idx:labIdx,correct:false});
+      labResults.push({ch:labChapter,idx:labIdx,correct:false});
       const gotCols=(got.columns||[]).map(x=>String(x).toLowerCase());
       const expCols=(expected.columns||[]).map(x=>String(x).toLowerCase());
       const columnsMatch=JSON.stringify(gotCols)===JSON.stringify(expCols);
@@ -1391,7 +1558,7 @@ function renderSummary(){
       <div class="intro" style="padding:10px 4px 4px;">
         <div class="chapter-icons"><div class="cicon"><div class="dot" style="font-size:26px;">🎉</div></div></div>
         <div class="big">Hoàn thành SQL Quest!</div>
-        <div class="sub">Bạn đã đi qua 3 chương lý thuyết, SQL Lab chạy query thật và vòng tự luận.</div>
+        <div class="sub">Bạn đã hoàn thành từng chương theo nhịp: lý thuyết → SQL Lab thực hành → chương kế tiếp, rồi kết thúc bằng vòng tự luận.</div>
       </div>
       <div class="summary-grid">
         <div class="sbox"><div class="num">${xp}</div><div class="lbl">TỔNG XP</div></div>
@@ -1411,7 +1578,7 @@ function renderSummary(){
     </div>`;
   document.getElementById('restartBtn').onclick = ()=>{
     xp=0; hearts=5; streak=0; correctCount=0; answeredCount=0; idx=0; oeIdx=0; oeResults=[]; labIdx=0; labResults=[]; labCorrect=0;
-    lastChapterShown=0; window._oeIntroShown=false; labIntroShown=false;
+    lastChapterShown=0; window._oeIntroShown=false; labIntroShown={1:false,2:false,3:false}; labChapter=1;
     phase='intro'; renderAll();
   };
 }
