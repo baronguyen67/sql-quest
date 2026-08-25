@@ -38,7 +38,8 @@
     justify-content:center;
     padding: 22px 14px 60px;
   }
-  .app{ width:100%; max-width:720px; }
+  .app{ width:100%; max-width:720px; transition:max-width .25s ease; }
+  .app.lab-mode{ max-width:1480px; }
 
   /* ---------- HEADER / HUD ---------- */
   .hud{
@@ -185,40 +186,109 @@
   .match-pct{ font-family:'JetBrains Mono',monospace; font-weight:700; font-size:13px; }
 
 
-  /* ---------- SQL LAB ---------- */
-  .lab-schema{
-    background:#0C0E16; border:1px solid var(--line); border-radius:12px;
-    padding:12px 14px; margin:0 0 14px; font-family:'JetBrains Mono',monospace;
-    font-size:11.5px; line-height:1.6; color:#BFC6DD; overflow-x:auto;
+  /* ---------- SQL LAB — PRACTICE WORKSPACE ---------- */
+  .lab-workspace{
+    display:grid; grid-template-columns:minmax(360px, .88fr) minmax(520px, 1.32fr);
+    background:#11151a; border:1px solid var(--line); border-radius:var(--radius);
+    overflow:hidden; min-height:720px;
   }
-  textarea.sql-input{
-    width:100%; min-height:150px; resize:vertical;
-    background:#0C0E16; border:1.5px solid var(--line); border-radius:13px;
-    color:var(--text); font-family:'JetBrains Mono',monospace; font-size:13px; padding:13px 15px;
-    line-height:1.55; tab-size:2;
+  .lab-problem-pane{
+    background:#15191d; border-right:1px solid var(--line); padding:24px 24px 30px;
+    max-height:calc(100vh - 128px); overflow:auto;
   }
-  textarea.sql-input:focus{ outline:none; border-color:var(--cyan); }
-  .lab-actions{ display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .lab-editor-pane{
+    background:#11151a; display:flex; flex-direction:column; min-width:0;
+    max-height:calc(100vh - 128px);
+  }
+  .lab-meta{ display:flex; align-items:center; gap:9px; margin-bottom:14px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted); }
+  .lab-difficulty{ color:var(--cyan); font-weight:700; }
+  .lab-done{ color:var(--cyan); }
+  .lab-title{ font-family:'Space Grotesk',sans-serif; font-size:27px; line-height:1.2; margin:0 0 12px; }
+  .lab-description{ font-size:15px; line-height:1.65; color:#E6E8EF; margin-bottom:24px; }
+  .lab-section-title{ font-family:'Space Grotesk',sans-serif; font-size:17px; font-weight:700; margin:22px 0 12px; }
+  .lab-requirements{ margin:0; padding-left:24px; color:#E5E7EE; font-size:14px; line-height:1.75; }
+  .lab-requirements li{ margin:7px 0; }
+  .lab-requirements code,.lab-inline-code{
+    font-family:'JetBrains Mono',monospace; color:#FF7A86; background:#202328; padding:2px 7px; border-radius:6px;
+  }
+  .schema-card,.expected-card{ border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#11151a; margin-bottom:12px; }
+  .schema-name{ padding:10px 13px; font-family:'JetBrains Mono',monospace; font-weight:700; color:#FF7A86; border-bottom:1px solid var(--line); background:#191e24; }
+  .schema-table{ width:100%; border-collapse:collapse; font-family:'JetBrains Mono',monospace; font-size:11.5px; }
+  .schema-table th,.schema-table td{ padding:8px 10px; border-bottom:1px solid #2a3038; text-align:left; vertical-align:top; }
+  .schema-table th{ color:#B9C1D1; font-weight:600; background:#151a20; }
+  .schema-table td:first-child{ color:#EEF0F7; }
+  .schema-table td:nth-child(2){ color:#A9E8DE; }
+  .schema-table tr:last-child td{ border-bottom:none; }
+  .lab-help{ margin-top:12px; }
+  .lab-help details{ border:1px solid var(--line); border-radius:10px; background:#191e24; margin-top:8px; }
+  .lab-help summary{ cursor:pointer; padding:10px 12px; font-size:13px; font-weight:600; }
+  .lab-help .help-body{ padding:0 12px 12px; color:var(--muted); font-size:13px; line-height:1.6; }
+  .lab-help pre{ margin:0; }
+
+  .lab-editor-toolbar{
+    min-height:58px; display:flex; align-items:center; justify-content:space-between; gap:14px;
+    padding:9px 14px; border-bottom:1px solid var(--line); background:#15191d;
+  }
+  .lab-file-state{ display:flex; align-items:center; gap:9px; min-width:0; font-family:'JetBrains Mono',monospace; font-size:12px; }
+  .lab-file-name{ color:#5EA8FF; font-weight:700; }
+  .lab-engine{ color:#A8ADB9; font-size:10px; letter-spacing:.06em; }
+  .lab-status{ font-weight:700; white-space:nowrap; }
+  .lab-status.ready{ color:var(--muted); }
+  .lab-status.ok{ color:var(--cyan); }
+  .lab-status.error{ color:var(--coral); }
+  .lab-status.warn{ color:var(--gold); }
+  .lab-toolbar-actions{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
   .lab-btn{
-    border:none; border-radius:11px; padding:11px 14px; cursor:pointer;
+    border:none; border-radius:9px; padding:9px 13px; cursor:pointer;
     font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px;
     background:var(--cyan); color:#0B0D14;
   }
-  .lab-btn.secondary{ background:var(--panel-3); color:var(--text); border:1px solid var(--line); }
+  .lab-btn.submit{ background:#00B982; color:#07120f; }
+  .lab-btn.secondary{ background:#20252b; color:var(--text); border:1px solid var(--line); }
   .lab-btn:disabled{ opacity:.5; cursor:default; }
-  .run-result{ margin-top:14px; display:none; }
-  .run-result.show{ display:block; animation:cardIn .25s ease; }
-  .run-msg{ padding:11px 13px; border-radius:11px; font-size:13px; line-height:1.5; margin-bottom:10px; }
+  .editor-wrap{ flex:1; min-height:340px; display:flex; background:#11151a; }
+  textarea.sql-input{
+    width:100%; height:100%; min-height:390px; resize:none; border:0; border-radius:0;
+    background:#11151a; color:var(--text); font-family:'JetBrains Mono',monospace; font-size:14px;
+    padding:20px 24px; line-height:1.75; tab-size:2; outline:none;
+  }
+  textarea.sql-input:focus{ box-shadow:inset 3px 0 0 var(--cyan); }
+  .lab-result-panel{ border-top:1px solid var(--line); background:#15191d; min-height:210px; max-height:310px; overflow:auto; }
+  .lab-result-tabs{ height:43px; display:flex; align-items:center; gap:22px; padding:0 18px; border-bottom:1px solid var(--line); font-size:12.5px; }
+  .lab-result-tab{ color:var(--muted); }
+  .lab-result-tab.active{ color:var(--text); font-weight:700; border-bottom:2px solid var(--cyan); height:43px; display:flex; align-items:center; }
+  .run-result{ padding:14px 16px 18px; display:block; }
+  .run-placeholder{ color:var(--muted); text-align:center; padding:28px 10px; font-size:13px; }
+  .run-msg{ padding:11px 13px; border-radius:9px; font-size:13px; line-height:1.5; margin-bottom:10px; }
   .run-msg.ok{ background:rgba(79,216,206,.10); border:1px solid rgba(79,216,206,.3); color:var(--cyan); }
   .run-msg.no{ background:rgba(255,107,107,.10); border:1px solid rgba(255,107,107,.3); color:#FF9C9C; }
   .run-msg.warn{ background:rgba(255,194,75,.10); border:1px solid rgba(255,194,75,.3); color:var(--gold); }
-  .result-table-wrap{ overflow:auto; border:1px solid var(--line); border-radius:11px; }
+  .result-summary{ display:flex; justify-content:flex-end; color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:11px; margin-bottom:7px; }
+  .result-table-wrap{ overflow:auto; border:1px solid var(--line); border-radius:9px; }
   table.result-table{ width:100%; border-collapse:collapse; font-family:'JetBrains Mono',monospace; font-size:11.5px; }
   .result-table th,.result-table td{ padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
-  .result-table th{ background:var(--panel-3); color:var(--cyan); position:sticky; top:0; }
+  .result-table th{ background:#20252b; color:var(--cyan); position:sticky; top:0; }
   .result-table tr:last-child td{ border-bottom:none; }
-  .solution-box{ margin-top:12px; display:none; }
-  .solution-box.show{ display:block; }
+  .lab-bottom-nav{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-top:1px solid var(--line); background:#15191d; }
+  .lab-nav-note{ color:var(--muted); font-size:11.5px; }
+  .lab-next-btn{ display:none; }
+  .lab-next-btn.show{ display:inline-block; }
+
+  @media (max-width:980px){
+    .app.lab-mode{ max-width:760px; }
+    .lab-workspace{ grid-template-columns:1fr; }
+    .lab-problem-pane{ border-right:0; border-bottom:1px solid var(--line); max-height:none; }
+    .lab-editor-pane{ max-height:none; }
+    .editor-wrap{ min-height:300px; }
+    textarea.sql-input{ min-height:330px; }
+  }
+  @media (max-width:560px){
+    .lab-problem-pane{ padding:20px 16px 24px; }
+    .lab-title{ font-size:23px; }
+    .lab-editor-toolbar{ align-items:flex-start; flex-direction:column; }
+    .lab-toolbar-actions{ width:100%; }
+    .lab-toolbar-actions .lab-btn{ flex:1; }
+  }
 
   /* ---------- INTRO / CHAPTER TRANSITION ---------- */
   .intro{ text-align:center; padding: 50px 10px; }
@@ -520,56 +590,123 @@ const OPEN_ENDED = [
 const PRACTICAL_SQL = [
   {
     title:"Đếm đơn hàng theo mốc thời gian",
-    q:"Viết SQL để đếm số đơn hàng có OrderDate từ 2026-08-01 trở đi.",
-    hint:"Dùng COUNT(*) + WHERE.",
+    difficulty:"Easy",
+    q:"Đếm số đơn hàng được tạo từ ngày 2026-08-01 trở đi.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>SoDonHang</code>",
+      "Chỉ xét các đơn có <code>OrderDate &gt;= '2026-08-01'</code>",
+      "Mỗi đơn hàng tương ứng một dòng trong bảng <code>Orders</code>"
+    ],
+    starter:"-- Count orders from 2026-08-01\nSELECT ",
+    hint:"Dùng COUNT(*) để đếm số dòng, sau đó lọc ngày bằng WHERE.",
     solution:"SELECT COUNT(*) AS SoDonHang FROM Orders WHERE OrderDate >= '2026-08-01';",
     mustInclude:["count","where"]
   },
   {
     title:"Doanh thu theo khu vực",
-    q:"Tính tổng Revenue theo từng Region và chỉ giữ khu vực có tổng doanh thu > 40000.",
-    hint:"GROUP BY Region rồi lọc tổng bằng HAVING.",
+    difficulty:"Easy",
+    q:"Tính tổng doanh thu theo từng khu vực và chỉ giữ những khu vực có tổng doanh thu lớn hơn 40,000.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>Region</code>, <code>TongDoanhThu</code>",
+      "Tính tổng <code>Revenue</code> cho <b>từng Region</b>",
+      "Chỉ giữ nhóm có tổng doanh thu <code>&gt; 40000</code>"
+    ],
+    starter:"-- Revenue by region\nSELECT ",
+    hint:"GROUP BY Region trước, sau đó dùng HAVING để lọc kết quả của SUM().",
     solution:"SELECT Region, SUM(Revenue) AS TongDoanhThu FROM Orders GROUP BY Region HAVING SUM(Revenue) > 40000;",
     mustInclude:["group by","having","sum"]
   },
   {
     title:"Khách hàng chi tiêu cao",
-    q:"Tính tổng Revenue của từng CustomerID và chỉ trả về khách có tổng chi tiêu > 30000.",
-    hint:"GROUP BY CustomerID + HAVING.",
+    difficulty:"Easy",
+    q:"Tính tổng chi tiêu của từng khách hàng và chỉ trả về khách có tổng Revenue lớn hơn 30,000.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>CustomerID</code>, <code>TongChiTieu</code>",
+      "Tính tổng <code>Revenue</code> theo <code>CustomerID</code>",
+      "Chỉ giữ khách có <code>TongChiTieu &gt; 30000</code>"
+    ],
+    starter:"-- High-spending customers\nSELECT ",
+    hint:"GROUP BY CustomerID + HAVING SUM(Revenue) > 30000.",
     solution:"SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID HAVING SUM(Revenue) > 30000;",
     mustInclude:["group by","having","sum"]
   },
   {
     title:"CTE — chia bài toán thành 2 bước",
-    q:"Bắt buộc dùng CTE: bước 1 tính tổng Revenue từng CustomerID; bước 2 chỉ lấy khách có tổng > 30000.",
-    hint:"WITH TenCTE AS (...) SELECT ... FROM TenCTE WHERE ...",
+    difficulty:"Medium",
+    q:"Bắt buộc dùng CTE: bước 1 tính tổng Revenue từng khách hàng; bước 2 lọc những khách có tổng chi tiêu lớn hơn 30,000.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>CustomerID</code>, <code>TongChiTieu</code>",
+      "Bước 1 phải dùng <code>WITH ... AS (...)</code>",
+      "Trong CTE: tổng hợp Revenue theo từng CustomerID",
+      "Ở query bên ngoài: lọc <code>TongChiTieu &gt; 30000</code>"
+    ],
+    starter:"-- Step 1: aggregate in a CTE\nWITH ",
+    hint:"WITH CustomerSpend AS (...) SELECT ... FROM CustomerSpend WHERE ...",
     solution:"WITH CustomerSpend AS (SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID) SELECT CustomerID, TongChiTieu FROM CustomerSpend WHERE TongChiTieu > 30000;",
     mustInclude:["with","group by","where"]
   },
   {
     title:"Top 3 đơn hàng bằng ROW_NUMBER",
-    q:"Bắt buộc dùng ROW_NUMBER() + CTE để lấy 3 đơn hàng có Revenue cao nhất. Output: OrderID, Revenue, Hang.",
+    difficulty:"Medium",
+    q:"Dùng ROW_NUMBER() kết hợp CTE để tìm 3 đơn hàng có Revenue cao nhất.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về: <code>OrderID</code>, <code>Revenue</code>, <code>Hang</code>",
+      "Xếp Revenue từ cao xuống thấp",
+      "Bắt buộc dùng <code>ROW_NUMBER()</code> + <code>OVER()</code>",
+      "Lọc Top 3 ở query bên ngoài CTE"
+    ],
+    starter:"-- Rank orders by revenue\nWITH ",
     hint:"ROW_NUMBER() OVER (ORDER BY Revenue DESC), rồi lọc Hang <= 3 ở lớp ngoài.",
     solution:"WITH RankedOrders AS (SELECT OrderID, Revenue, ROW_NUMBER() OVER (ORDER BY Revenue DESC) AS Hang FROM Orders) SELECT OrderID, Revenue, Hang FROM RankedOrders WHERE Hang <= 3;",
     mustInclude:["row_number","over","with"]
   },
   {
     title:"Lương trung bình từng phòng ban",
-    q:"Giữ nguyên từng nhân viên và thêm cột LuongTB_PB = lương trung bình của Department bằng Window Function. Output: EmployeeID, Department, Salary, LuongTB_PB.",
+    difficulty:"Medium",
+    q:"Giữ nguyên từng nhân viên và thêm một cột thể hiện mức lương trung bình của phòng ban mà nhân viên đó thuộc về.",
+    tables:["Employees"],
+    requirements:[
+      "Cột trả về: <code>EmployeeID</code>, <code>Department</code>, <code>Salary</code>, <code>LuongTB_PB</code>",
+      "Không được GROUP BY làm mất dòng nhân viên",
+      "Bắt buộc dùng Window Function với <code>PARTITION BY Department</code>"
+    ],
+    starter:"-- Keep each employee row + department average\nSELECT ",
     hint:"AVG(Salary) OVER (PARTITION BY Department).",
     solution:"SELECT EmployeeID, Department, Salary, AVG(Salary) OVER (PARTITION BY Department) AS LuongTB_PB FROM Employees;",
     mustInclude:["avg","over","partition by"]
   },
   {
     title:"Running total doanh thu",
-    q:"Từ bảng MonthlyRevenue, tính doanh thu cộng dồn theo MonthStart. Output: MonthStart, Revenue, DT_CongDon.",
+    difficulty:"Medium",
+    q:"Tính doanh thu cộng dồn theo thời gian từ bảng MonthlyRevenue.",
+    tables:["MonthlyRevenue"],
+    requirements:[
+      "Cột trả về: <code>MonthStart</code>, <code>Revenue</code>, <code>DT_CongDon</code>",
+      "Giữ nguyên từng tháng",
+      "Tính tổng cộng dồn theo thứ tự <code>MonthStart</code> tăng dần"
+    ],
+    starter:"-- Running total by month\nSELECT ",
     hint:"SUM(Revenue) OVER (ORDER BY MonthStart).",
     solution:"SELECT MonthStart, Revenue, SUM(Revenue) OVER (ORDER BY MonthStart) AS DT_CongDon FROM MonthlyRevenue;",
     mustInclude:["sum","over","order by"]
   },
   {
     title:"Aggregate + Rank + % đóng góp",
-    q:"Mỗi khách hàng: tính TongChiTieu, xếp HangChiTieu giảm dần và tính PhanTramDongGop trên tổng doanh thu công ty. Output đúng 4 cột: CustomerID, TongChiTieu, HangChiTieu, PhanTramDongGop.",
+    difficulty:"Hard",
+    q:"Với mỗi khách hàng, tính tổng chi tiêu, xếp hạng theo tổng chi tiêu giảm dần và tính phần trăm đóng góp của khách đó trong tổng doanh thu.",
+    tables:["Orders"],
+    requirements:[
+      "Cột trả về đúng 4 cột: <code>CustomerID</code>, <code>TongChiTieu</code>, <code>HangChiTieu</code>, <code>PhanTramDongGop</code>",
+      "Dùng CTE để tổng hợp Revenue theo CustomerID trước",
+      "Dùng <code>RANK() OVER(...)</code> để xếp hạng",
+      "Dùng <code>SUM(TongChiTieu) OVER()</code> làm mẫu số tính % đóng góp"
+    ],
+    starter:"-- Aggregate first, then rank + contribution %\nWITH ",
     hint:"CTE để SUM theo khách trước; sau đó RANK() OVER(...) và TongChiTieu * 100.0 / SUM(TongChiTieu) OVER().",
     solution:"WITH CustomerSpend AS (SELECT CustomerID, SUM(Revenue) AS TongChiTieu FROM Orders GROUP BY CustomerID) SELECT CustomerID, TongChiTieu, RANK() OVER (ORDER BY TongChiTieu DESC) AS HangChiTieu, TongChiTieu * 100.0 / SUM(TongChiTieu) OVER () AS PhanTramDongGop FROM CustomerSpend;",
     mustInclude:["with","rank","over","sum"]
@@ -841,7 +978,25 @@ function goNextMcq(){
 }
 
 /* ============================ SQL LAB ENGINE ============================ */
-const LAB_SCHEMA = `Orders(OrderID, CustomerID, OrderDate, Region, Revenue, DiscountCode)\nEmployees(EmployeeID, Department, Salary)\nMonthlyRevenue(MonthStart, Revenue)`;
+const LAB_SCHEMAS = {
+  Orders: [
+    ["OrderID","INTEGER","Mã đơn hàng"],
+    ["CustomerID","TEXT","Mã khách hàng"],
+    ["OrderDate","TEXT","Ngày đặt hàng (YYYY-MM-DD)"],
+    ["Region","TEXT","Khu vực"],
+    ["Revenue","REAL","Doanh thu đơn hàng"],
+    ["DiscountCode","TEXT","Mã giảm giá, có thể NULL"]
+  ],
+  Employees: [
+    ["EmployeeID","TEXT","Mã nhân viên"],
+    ["Department","TEXT","Phòng ban"],
+    ["Salary","REAL","Mức lương"]
+  ],
+  MonthlyRevenue: [
+    ["MonthStart","TEXT","Ngày đầu tháng (YYYY-MM-DD)"],
+    ["Revenue","REAL","Doanh thu tháng"]
+  ]
+};
 
 async function initLabDb(){
   if(labDb) return labDb;
@@ -897,7 +1052,7 @@ function canonicalResult(result){
   if(!result) return {cols:0, rows:[]};
   const rows = result.values.map(row=>row.map(normalizeCell));
   rows.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
-  return {cols:result.columns.length, rows};
+  return {columns:result.columns.map(c=>String(c).toLowerCase()), rows};
 }
 function sameResult(a,b){
   return JSON.stringify(canonicalResult(a)) === JSON.stringify(canonicalResult(b));
@@ -912,6 +1067,51 @@ function resultTableHtml(result){
   return `<div class="result-table-wrap"><table class="result-table"><thead><tr>${result.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${result.values.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
+function escHtml(v){
+  return String(v===null?'NULL':v).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function schemaHtmlForTables(tables){
+  return (tables||[]).map(name=>{
+    const rows = LAB_SCHEMAS[name] || [];
+    return `<div class="schema-card">
+      <div class="schema-name">Bảng: ${escHtml(name)}</div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Mô tả</th></tr></thead>
+        <tbody>${rows.map(r=>`<tr><td>${escHtml(r[0])}</td><td>${escHtml(r[1])}</td><td>${escHtml(r[2])}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+}
+
+function resultWithCountHtml(result){
+  if(!result || !result.columns.length) return '<div class="run-msg warn">Query chạy nhưng không trả về bảng kết quả.</div>';
+  return `<div class="result-summary">${result.values.length} row${result.values.length===1?'':'s'}</div>${resultTableHtml(result)}`;
+}
+
+function expectedOutputHtml(item){
+  try{
+    if(!labDb) return '<div class="run-placeholder">Đang nạp output mong đợi...</div>';
+    return resultTableHtml(execLastResult(labDb, item.solution));
+  }catch(_){
+    return '<div class="run-placeholder">Không thể tạo output mong đợi.</div>';
+  }
+}
+
+function updateLabStatus(kind, text){
+  const el=document.getElementById('labStatus');
+  if(!el) return;
+  el.className='lab-status '+kind;
+  el.textContent='● '+text;
+}
+
+function goNextLab(){
+  playTap();
+  labIdx++;
+  if(labIdx>=SESSION_LAB.length){ phase='oe'; oeIdx=0; renderAll(); }
+  else renderLabQuestion();
+}
+
 let labIntroShown = false;
 function renderLab(){
   progressWrap.style.display='none';
@@ -920,8 +1120,8 @@ function renderLab(){
     stage.innerHTML = `
       <div class="card intro">
         <div class="chapter-icons"><div class="cicon"><div class="dot" style="font-size:22px;">⌨️</div></div></div>
-        <div class="big">SQL Lab — tự viết query</div>
-        <div class="sub">8 đề thực hành. Bạn phải tự gõ SQL rồi bấm <b>Run & Check</b>. Hệ thống chạy query thật trên database mẫu trong trình duyệt, báo lỗi cú pháp hoặc so kết quả với đáp án chuẩn.</div>
+        <div class="big">SQL Lab — Practice Workspace</div>
+        <div class="sub">Giao diện thực hành được tách làm 2 phần: <b>đề + schema + output mong đợi</b> ở bên trái, và <b>SQL editor + kết quả chạy</b> ở bên phải. Nút <b>Chạy</b> chỉ chạy thử; <b>Nộp bài</b> mới chấm đúng/sai.</div>
         <button class="start-btn" id="labStart">Mở SQL Lab</button>
       </div>`;
     document.getElementById('labStart').onclick = async()=>{
@@ -938,76 +1138,177 @@ function renderLab(){
 
 function renderLabQuestion(){
   const item = SESSION_LAB[labIdx];
+  const starter = item.starter || '-- Viết SQL của bạn ở đây\nSELECT ';
   stage.innerHTML = `
-    <div class="card">
-      <span class="badge oe">SQL Lab ${labIdx+1} / ${SESSION_LAB.length}</span>
-      <div class="prompt"><b>${item.title}</b><br>${item.q}</div>
-      <div class="lab-schema"><b>SCHEMA</b>\n${LAB_SCHEMA}</div>
-      <textarea class="sql-input" id="sqlInput" spellcheck="false" placeholder="SELECT ..."></textarea>
-      <div class="lab-actions">
-        <button class="lab-btn" id="runSqlBtn">▶ Run & Check</button>
-        <button class="lab-btn secondary" id="hintBtn">Gợi ý</button>
-        <button class="lab-btn secondary" id="solutionBtn">Xem đáp án</button>
-      </div>
-      <div class="run-result" id="runResult"></div>
-      <div class="solution-box" id="solutionBox"><pre class="code">${item.solution.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre></div>
-      <button class="footer-btn" id="labNextBtn">${labIdx<SESSION_LAB.length-1?'Bài tiếp theo →':'Sang vòng Boss →'}</button>
+    <div class="lab-workspace">
+      <section class="lab-problem-pane">
+        <div class="lab-meta">
+          <span>${labIdx+1}/${SESSION_LAB.length}</span><span>·</span>
+          <span class="lab-difficulty">${escHtml(item.difficulty||'Practice')}</span>
+          <span id="labDoneMeta"></span>
+        </div>
+        <h2 class="lab-title">Thực hành: ${escHtml(item.title)}</h2>
+        <div class="lab-description">${item.q}</div>
+
+        <div class="lab-section-title">Yêu cầu</div>
+        <ul class="lab-requirements">${(item.requirements||[]).map(x=>`<li>${x}</li>`).join('')}</ul>
+
+        <div class="lab-section-title">Schema</div>
+        ${schemaHtmlForTables(item.tables)}
+
+        <div class="lab-section-title">Output mong đợi</div>
+        <div class="expected-card" style="padding:10px;">${expectedOutputHtml(item)}</div>
+
+        <div class="lab-help">
+          <details>
+            <summary>💡 Gợi ý</summary>
+            <div class="help-body">${escHtml(item.hint)}</div>
+          </details>
+          <details id="solutionDetails">
+            <summary>📖 Xem đáp án mẫu</summary>
+            <div class="help-body"><pre class="code">${escHtml(item.solution)}</pre></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="lab-editor-pane">
+        <div class="lab-editor-toolbar">
+          <div class="lab-file-state">
+            <span class="lab-file-name">sql-quest.sql</span>
+            <span class="lab-engine">SQLITE</span>
+            <span class="lab-status ready" id="labStatus">● Sẵn sàng</span>
+          </div>
+          <div class="lab-toolbar-actions">
+            <button class="lab-btn secondary" id="resetSqlBtn" title="Reset">↶</button>
+            <button class="lab-btn secondary" id="runSqlBtn">▶ Chạy</button>
+            <button class="lab-btn submit" id="submitSqlBtn">➤ Nộp bài</button>
+          </div>
+        </div>
+
+        <div class="editor-wrap">
+          <textarea class="sql-input" id="sqlInput" spellcheck="false">${escHtml(starter)}</textarea>
+        </div>
+
+        <div class="lab-result-panel">
+          <div class="lab-result-tabs">
+            <span class="lab-result-tab">Test Case</span>
+            <span class="lab-result-tab active">Test Result</span>
+          </div>
+          <div class="run-result" id="runResult"><div class="run-placeholder">Nhấn <b>Chạy</b> để xem kết quả query.</div></div>
+        </div>
+
+        <div class="lab-bottom-nav">
+          <span class="lab-nav-note">Ctrl/⌘ + Enter: Chạy · Ctrl/⌘ + Shift + Enter: Nộp bài</span>
+          <div style="display:flex;gap:8px;">
+            <button class="lab-btn secondary" id="skipLabBtn">Bỏ qua</button>
+            <button class="lab-btn lab-next-btn" id="labNextBtn">${labIdx<SESSION_LAB.length-1?'Bài tiếp theo →':'Sang vòng Boss →'}</button>
+          </div>
+        </div>
+      </section>
     </div>`;
 
   const ta = document.getElementById('sqlInput');
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
   ta.addEventListener('keydown', e=>{
     if(e.key==='Tab'){
       e.preventDefault();
-      const s=ta.selectionStart, en=ta.selectionEnd;
-      ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(en);
-      ta.selectionStart=ta.selectionEnd=s+2;
+      const st=ta.selectionStart, en=ta.selectionEnd;
+      ta.value=ta.value.slice(0,st)+'  '+ta.value.slice(en);
+      ta.selectionStart=ta.selectionEnd=st+2;
     }
-    if((e.ctrlKey||e.metaKey) && e.key==='Enter') document.getElementById('runSqlBtn').click();
+    if((e.ctrlKey||e.metaKey) && e.key==='Enter'){
+      e.preventDefault();
+      if(e.shiftKey) document.getElementById('submitSqlBtn').click();
+      else document.getElementById('runSqlBtn').click();
+    }
   });
-  document.getElementById('hintBtn').onclick = ()=>{
-    const rr=document.getElementById('runResult'); rr.className='run-result show';
-    rr.innerHTML=`<div class="run-msg warn">💡 ${item.hint}</div>`;
+
+  document.getElementById('resetSqlBtn').onclick = ()=>{
+    ta.value=starter; ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length);
+    document.getElementById('runResult').innerHTML='<div class="run-placeholder">Đã reset. Nhấn <b>Chạy</b> để xem kết quả query.</div>';
+    updateLabStatus('ready','Sẵn sàng');
   };
-  document.getElementById('solutionBtn').onclick = ()=>document.getElementById('solutionBox').classList.toggle('show');
-  document.getElementById('runSqlBtn').onclick = ()=>runAndCheckSql(item);
-  document.getElementById('labNextBtn').onclick = ()=>{
-    playTap(); labIdx++;
-    if(labIdx>=SESSION_LAB.length){ phase='oe'; oeIdx=0; renderAll(); }
-    else renderLabQuestion();
+  document.getElementById('runSqlBtn').onclick = ()=>runSqlOnly(item);
+  document.getElementById('submitSqlBtn').onclick = ()=>submitSql(item);
+  document.getElementById('skipLabBtn').onclick = ()=>{
+    labResults.push({idx:labIdx, correct:false, skipped:true});
+    goNextLab();
   };
+  document.getElementById('labNextBtn').onclick = goNextLab;
+
+  document.getElementById('solutionDetails').addEventListener('toggle', e=>{
+    if(e.target.open) document.getElementById('labNextBtn').classList.add('show');
+  });
 }
 
-async function runAndCheckSql(item){
-  const rr = document.getElementById('runResult');
-  const next = document.getElementById('labNextBtn');
-  const sql = document.getElementById('sqlInput').value.trim();
-  rr.className='run-result show';
-  if(!sql){ rr.innerHTML='<div class="run-msg no">Bạn chưa nhập SQL.</div>'; return; }
+async function runSqlOnly(item){
+  const rr=document.getElementById('runResult');
+  const sql=document.getElementById('sqlInput').value.trim();
+  if(!sql){
+    updateLabStatus('error','Lỗi');
+    rr.innerHTML='<div class="run-msg no">Bạn chưa nhập SQL.</div>';
+    return;
+  }
   try{
-    const db = await initLabDb();
-    const got = execLastResult(db, sql);
-    const expected = execLastResult(db, item.solution);
-    const normalized = normalizeSqlText(sql);
-    const missing = (item.mustInclude||[]).filter(k=>!normalized.includes(k));
-    const correct = sameResult(got, expected) && missing.length===0;
+    const db=await initLabDb();
+    const got=execLastResult(db,sql);
+    updateLabStatus('ok','Thành công');
+    rr.innerHTML=`<div class="run-msg ok">✓ Query chạy thành công. Đây mới là kết quả chạy thử — hãy bấm <b>Nộp bài</b> để chấm.</div>${resultWithCountHtml(got)}`;
+  }catch(err){
+    updateLabStatus('error','Lỗi');
+    rr.innerHTML=`<div class="run-msg no">🧩 ${escHtml(err.message||err)}</div>`;
+    playWrong();
+  }
+}
+
+async function submitSql(item){
+  const rr=document.getElementById('runResult');
+  const next=document.getElementById('labNextBtn');
+  const sql=document.getElementById('sqlInput').value.trim();
+  if(!sql){
+    updateLabStatus('error','Lỗi');
+    rr.innerHTML='<div class="run-msg no">Bạn chưa nhập SQL.</div>';
+    return;
+  }
+  try{
+    const db=await initLabDb();
+    const got=execLastResult(db,sql);
+    const expected=execLastResult(db,item.solution);
+    const normalized=normalizeSqlText(sql);
+    const missing=(item.mustInclude||[]).filter(k=>!normalized.includes(k));
+    const correct=sameResult(got,expected) && missing.length===0;
+
     if(correct){
-      const already = labResults.some(r=>r.idx===labIdx && r.correct);
-      if(!already){ labCorrect++; xp += 20; renderHud(); playCorrect(); }
-      labResults.push({idx:labIdx, correct:true});
-      rr.innerHTML = `<div class="run-msg ok">✅ Query chạy được và kết quả đúng. +20 XP</div>${resultTableHtml(got)}`;
+      const already=labResults.some(r=>r.idx===labIdx && r.correct);
+      if(!already){ labCorrect++; xp+=20; renderHud(); playCorrect(); }
+      labResults.push({idx:labIdx,correct:true});
+      updateLabStatus('ok','Thành công');
+      document.getElementById('labDoneMeta').innerHTML='<span class="lab-done">· ✓ Đã hoàn thành</span>';
+      rr.innerHTML=`<div class="run-msg ok">✅ Chính xác — output và kỹ thuật SQL đều đúng. +20 XP</div>${resultWithCountHtml(got)}`;
       next.classList.add('show');
-    } else {
-      labResults.push({idx:labIdx, correct:false});
-      const msg = sameResult(got, expected)
-        ? `⚠️ Kết quả đúng, nhưng đề yêu cầu kỹ thuật: <b>${missing.join(', ')}</b>. Hãy viết lại đúng yêu cầu.`
-        : '❌ Query chạy được, nhưng kết quả chưa khớp đáp án. Bạn có thể sửa rồi Run lại.';
-      rr.innerHTML = `<div class="run-msg ${sameResult(got, expected)?'warn':'no'}">${msg}</div>${resultTableHtml(got)}`;
-      next.classList.add('show');
+      const rect=document.getElementById('submitSqlBtn').getBoundingClientRect();
+      burstConfetti(rect.left+rect.width/2, rect.top+window.scrollY);
+    }else{
+      labResults.push({idx:labIdx,correct:false});
+      const gotCols=(got.columns||[]).map(x=>String(x).toLowerCase());
+      const expCols=(expected.columns||[]).map(x=>String(x).toLowerCase());
+      const columnsMatch=JSON.stringify(gotCols)===JSON.stringify(expCols);
+      let msg;
+      if(sameResult(got,expected) && missing.length){
+        msg=`⚠️ Output đúng nhưng đề bắt buộc có kỹ thuật: <b>${missing.map(escHtml).join(', ')}</b>.`;
+      }else if(!columnsMatch){
+        msg=`❌ Tên hoặc thứ tự cột chưa đúng.<br>Mong đợi: <b>${expected.columns.map(escHtml).join(', ')}</b><br>Bạn trả về: <b>${got.columns.map(escHtml).join(', ')||'(không có)'}</b>`;
+      }else{
+        msg='❌ Query chạy được nhưng dữ liệu chưa khớp với Output mong đợi. So sánh bảng kết quả của bạn với bảng bên trái rồi sửa lại.';
+      }
+      updateLabStatus(missing.length?'warn':'error',missing.length?'Cần sửa':'Chưa đúng');
+      rr.innerHTML=`<div class="run-msg ${missing.length?'warn':'no'}">${msg}</div>${resultWithCountHtml(got)}`;
       playWrong();
     }
-  } catch(err){
-    rr.innerHTML = `<div class="run-msg no">🧩 SQL chưa chạy được: ${String(err.message||err).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}</div>`;
-    next.classList.add('show');
+  }catch(err){
+    updateLabStatus('error','Lỗi');
+    rr.innerHTML=`<div class="run-msg no">🧩 SQL chưa chạy được: ${escHtml(err.message||err)}</div>`;
     playWrong();
   }
 }
@@ -1117,6 +1418,7 @@ function renderSummary(){
 
 /* ============================ ROUTER ============================ */
 function renderAll(){
+  document.querySelector('.app').classList.toggle('lab-mode', phase==='lab');
   renderHud();
   if(phase==='intro') renderIntro();
   else if(phase==='mcq') renderMcq();
